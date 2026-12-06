@@ -861,7 +861,7 @@ static bool gfx_scegu_ensure_home_menu_font(void) {
         sHomeMenuFontInitTried = true;
 
         if (intraFontInit()) {
-            sHomeMenuFont = intraFontLoad("flash0:/font/ltn0.pgf", INTRAFONT_CACHE_ASCII);
+            sHomeMenuFont = intraFontLoad("flash0:/font/ltn0.pgf", INTRAFONT_CACHE_ALL | INTRAFONT_STRING_UTF8);
         }
 
         printf("oot-psp home menu font %s\n", (sHomeMenuFont != NULL) ? "loaded" : "load failed");
@@ -882,7 +882,7 @@ static void gfx_scegu_draw_home_menu_text(int x, int y, const char* text, float 
          * advance the stall address themselves. */
         gfx_psp_submit_publish_vertices();
         intraFontActivate(sHomeMenuFont);
-        intraFontSetStyle(sHomeMenuFont, size * scale, color, shadowColor, 0.0f, options | INTRAFONT_STRING_ASCII);
+        intraFontSetStyle(sHomeMenuFont, size * scale, color, shadowColor, 0.0f, options | INTRAFONT_STRING_UTF8);
         intraFontPrint(sHomeMenuFont, (float)gfx_scegu_home_menu_x((float)x), (float)gfx_scegu_home_menu_y((float)y),
                        text);
         return;
@@ -1074,7 +1074,7 @@ static void gfx_scegu_render_about(int scrollOffset) {
     }
 
     gfx_scegu_draw_home_menu_about_qr(306, 82);
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 232, "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar",
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 232, "D-Pad Cima/Baixo: Mover | Circulo, Cruz, ou Start: Voltar",
                                   0.42f, hintColor, gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
 }
 
@@ -1213,7 +1213,7 @@ static void gfx_scegu_render_controller_mapping(int selectedIndex, const char* s
                                           INTRAFONT_ALIGN_CENTER);
         } else {
             gfx_scegu_draw_home_menu_text(
-                HOME_MENU_WIDTH / 2, 242, "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar", 0.48f,
+                HOME_MENU_WIDTH / 2, 242, "D-Pad Cima/Baixo: Mover | Circulo, Cruz, ou Start: Voltar", 0.48f,
                 gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
         }
         return;
@@ -1290,7 +1290,7 @@ static void gfx_scegu_render_video_settings(int selectedIndex, const char* statu
                                           INTRAFONT_ALIGN_CENTER);
         } else {
             gfx_scegu_draw_home_menu_text(
-                HOME_MENU_WIDTH / 2, 242, "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar", 0.48f,
+                HOME_MENU_WIDTH / 2, 242, "D-Pad Cima/Baixo: Mover | Circulo, Cruz, ou Start: Voltar", 0.48f,
                 gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
         }
         return;
@@ -1342,7 +1342,7 @@ static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusM
         gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 254,
                                       ((statusMessage != NULL) && (statusMessage[0] != '\0'))
                                           ? statusMessage
-                                          : "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar",
+                                          : "D-Pad Cima/Baixo: Mover | Circulo, Cruz, ou Start: Voltar",
                                       0.48f, gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
                                       INTRAFONT_ALIGN_CENTER);
         return;
