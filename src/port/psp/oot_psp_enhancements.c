@@ -17,12 +17,12 @@ typedef struct OotPspEnhancementInfo {
 } OotPspEnhancementInfo;
 
 static const OotPspEnhancementInfo sEnhancementInfo[OOT_PSP_ENH_COUNT] = {
-    { "fast_text", "Faster text", true },
-    { "skip_read_text", "Hold B skips read text", true },
-    { "skip_logo", "Skip N64 logo", true },
-    { "quiet_navi", "Quiet Navi calls", true },
-    { "owl_default_no", "Owl repeat defaults to No", true },
-    { "dampe_heart_piece", "Dampe heart piece first dig", true },
+    { "fast_text", "Texto mais rápido", true },
+    { "skip_read_text", "Segurar B pula o texto lido", true },
+    { "skip_logo", "Pular logo N64", true },
+    { "quiet_navi", "Navi mais silenciosa", true },
+    { "owl_default_no", "Repetição da Coruja é definida como Não por padrão.", true },
+    { "dampe_heart_piece", "Fragmento de Coração do Dampé (primeira escavação)", true },
 };
 
 static const s32 sHudScales[] = { 100, 110, 120, 130 };
@@ -101,8 +101,7 @@ void OotPspEnhancements_ResetDefaults(void) {
 
 static void OotPspEnhancements_LoadSeenText(void) {
     char pathBuffer[384];
-    const char* path =
-        OotPsp_ResolveRootPath(OOT_PSP_ENHANCEMENTS_SEEN_TEXT_PATH, pathBuffer, sizeof(pathBuffer));
+    const char* path = OotPsp_ResolveRootPath(OOT_PSP_ENHANCEMENTS_SEEN_TEXT_PATH, pathBuffer, sizeof(pathBuffer));
     SceUID fd;
 
     memset(sSeenText, 0, sizeof(sSeenText));
@@ -190,7 +189,7 @@ s32 OotPspEnhancements_Save(void) {
     length += snprintf(buffer + length, sizeof(buffer) - length, "[enhancements]\n");
     for (i = 0; i < OOT_PSP_ENH_COUNT; i++) {
         length += snprintf(buffer + length, sizeof(buffer) - length, "%s = %s\n", sEnhancementInfo[i].iniName,
-                           sEnabled[i] ? "on" : "off");
+                           sEnabled[i] ? "Ativado" : "Desativado");
     }
     length += snprintf(buffer + length, sizeof(buffer) - length, "hud_scale = %d\n", (int)sHudScalePercent);
     if ((length < 0) || ((size_t)length >= sizeof(buffer))) {

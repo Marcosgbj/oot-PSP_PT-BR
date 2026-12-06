@@ -172,16 +172,16 @@ static void OotPspHomeMenu_ActivateControlRow(void) {
         OotPspControls_SetN64StickScalingEnabled(!OotPspControls_IsN64StickScalingEnabled());
     } else if (sControlSelectedIndex == OotPspHomeMenu_ControlSaveRow()) {
         if (OotPspControls_Save() == 0) {
-            OotPspHomeMenu_SetStatus("Saved controls.ini");
+            OotPspHomeMenu_SetStatus("controls.ini Salvo");
         } else {
-            OotPspHomeMenu_SetStatus("Save failed");
+            OotPspHomeMenu_SetStatus("Falha ao salvar");
         }
     } else if (sControlSelectedIndex == OotPspHomeMenu_ControlResetRow()) {
         OotPspControls_ResetDefaults();
         if (OotPspControls_Save() == 0) {
-            OotPspHomeMenu_SetStatus("Defaults saved");
+            OotPspHomeMenu_SetStatus("Configurações de controle restauradas");
         } else {
-            OotPspHomeMenu_SetStatus("Defaults restored");
+            OotPspHomeMenu_SetStatus("Falha ao restaurar");
         }
     } else if (sControlSelectedIndex == OotPspHomeMenu_ControlBackRow()) {
         sScreen = OOT_PSP_HOME_MENU_SCREEN_MAIN;
@@ -218,30 +218,30 @@ static void OotPspHomeMenu_ActivateVideoRow(void) {
         int result;
 
         if (OotPspVideo_IsTvSelected() && !OotPspVideo_RefreshTvAvailability()) {
-            OotPspHomeMenu_SetStatus("No video cable detected");
+            OotPspHomeMenu_SetStatus("Nenhum cabo de vídeo detectado");
             return;
         }
         result = OotPspRenderer_ApplyVideoSettings();
         if (result == 0) {
-            OotPspHomeMenu_SetStatus("Video mode applied");
+            OotPspHomeMenu_SetStatus("Modo de vídeo aplicado");
         } else {
             char message[64];
 
-            snprintf(message, sizeof(message), "Video mode failed: %d", result);
+            snprintf(message, sizeof(message), "Falha no modo de vídeo: %d", result);
             OotPspHomeMenu_SetStatus(message);
         }
     } else if (sVideoSelectedIndex == OOT_PSP_VIDEO_MENU_ROW_SAVE) {
         if (OotPspVideo_Save() == 0) {
-            OotPspHomeMenu_SetStatus("Saved video.ini");
+            OotPspHomeMenu_SetStatus("video.ini salvo");
         } else {
-            OotPspHomeMenu_SetStatus("Save failed");
+            OotPspHomeMenu_SetStatus("Falha ao salvar");
         }
     } else if (sVideoSelectedIndex == OOT_PSP_VIDEO_MENU_ROW_RESET) {
         OotPspVideo_ResetDefaults();
         if (OotPspRenderer_ApplyVideoSettings() == 0) {
-            OotPspHomeMenu_SetStatus("Video defaults restored");
+            OotPspHomeMenu_SetStatus("Configurações de vídeo restauradas");
         } else {
-            OotPspHomeMenu_SetStatus("Defaults unavailable");
+            OotPspHomeMenu_SetStatus("Configurações indisponíveis");
         }
     } else if (sVideoSelectedIndex == OOT_PSP_VIDEO_MENU_ROW_BACK) {
         sScreen = OOT_PSP_HOME_MENU_SCREEN_MAIN;
@@ -269,10 +269,11 @@ static void OotPspHomeMenu_ActivateEnhancementsRow(void) {
     if (sEnhancementsSelectedIndex <= OOT_PSP_ENH_MENU_ROW_HUD_SCALE) {
         OotPspHomeMenu_AdjustEnhancementsRow(1);
     } else if (sEnhancementsSelectedIndex == OOT_PSP_ENH_MENU_ROW_SAVE) {
-        OotPspHomeMenu_SetStatus((OotPspEnhancements_Save() == 0) ? "Saved enhancements.ini" : "Save failed");
+        OotPspHomeMenu_SetStatus((OotPspEnhancements_Save() == 0) ? "enhancements.ini Salvo" : "Falha ao salvar");
     } else if (sEnhancementsSelectedIndex == OOT_PSP_ENH_MENU_ROW_RESET) {
         OotPspEnhancements_ResetDefaults();
-        OotPspHomeMenu_SetStatus((OotPspEnhancements_Save() == 0) ? "Defaults saved" : "Defaults restored");
+        OotPspHomeMenu_SetStatus((OotPspEnhancements_Save() == 0) ? "Configurações de melhorias restauradas"
+                                                                  : "Falha ao restaurar");
     } else if (sEnhancementsSelectedIndex == OOT_PSP_ENH_MENU_ROW_BACK) {
         sScreen = OOT_PSP_HOME_MENU_SCREEN_MAIN;
     }
@@ -336,9 +337,8 @@ static void OotPspHomeMenu_Render(const char* statusMessage, const Color_RGB8* t
         submenuSelectedIndex = sEnhancementsSelectedIndex;
     }
 
-    OotPspRenderer_RenderHomeMenu(sSelectedIndex, sScreen, submenuSelectedIndex,
-                                  statusMessage, highlightRed, highlightGreen, highlightBlue,
-                                  batteryPercent, batteryExists, batteryCharging);
+    OotPspRenderer_RenderHomeMenu(sSelectedIndex, sScreen, submenuSelectedIndex, statusMessage, highlightRed,
+                                  highlightGreen, highlightBlue, batteryPercent, batteryExists, batteryCharging);
 }
 
 void OotPspHomeMenu_PollHomeButton(void) {

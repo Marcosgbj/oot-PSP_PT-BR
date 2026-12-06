@@ -1182,14 +1182,14 @@ static void gfx_scegu_render_controller_mapping(int selectedIndex, const char* s
                 OotPspControls_GetBindingValueText(row, value, sizeof(value));
                 snprintf(line, sizeof(line), "%s: %.32s", OotPspControls_GetBindingName(row), value);
             } else if (row == deadzoneRow) {
-                snprintf(line, sizeof(line), "Zona morta: %d", OotPspControls_GetDeadzone());
+                snprintf(line, sizeof(line), "Zona Morta: %d", OotPspControls_GetDeadzone());
             } else if (row == n64StickScalingRow) {
-                snprintf(line, sizeof(line), "Ajuste Analógico N64: %s",
+                snprintf(line, sizeof(line), "Escala do analógico do N64: %s",
                          OotPspControls_IsN64StickScalingEnabled() ? "Ativado" : "Desativado");
             } else if (row == saveRow) {
                 snprintf(line, sizeof(line), "Salvar controls.ini");
             } else if (row == resetRow) {
-                snprintf(line, sizeof(line), "Resetar padrão");
+                snprintf(line, sizeof(line), "Restaurar padrão");
             } else {
                 snprintf(line, sizeof(line), "Voltar");
             }
@@ -1269,7 +1269,7 @@ static void gfx_scegu_render_video_settings(int selectedIndex, const char* statu
                     snprintf(line, sizeof(line), "Salvar video.ini");
                     break;
                 case 7:
-                    snprintf(line, sizeof(line), "Resetar padrão");
+                    snprintf(line, sizeof(line), "Restaurar padrão");
                     break;
                 default:
                     snprintf(line, sizeof(line), "Voltar");
@@ -1327,11 +1327,11 @@ static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusM
                 snprintf(line, sizeof(line), "%s: %s", OotPspEnhancements_GetName((OotPspEnhancement)row),
                          OotPspEnhancements_IsEnabled((OotPspEnhancement)row) ? "On" : "Off");
             } else if (row == OOT_PSP_ENH_COUNT) {
-                snprintf(line, sizeof(line), "HUD Tamanho: %d%%", (int)OotPspEnhancements_GetHudScalePercent());
+                snprintf(line, sizeof(line), "Tamanho da HUD: %d%%", (int)OotPspEnhancements_GetHudScalePercent());
             } else if (row == OOT_PSP_ENH_COUNT + 1) {
                 snprintf(line, sizeof(line), "Salvar enhancements.ini");
             } else if (row == OOT_PSP_ENH_COUNT + 2) {
-                snprintf(line, sizeof(line), "Resetar padrão");
+                snprintf(line, sizeof(line), "Restaurar padrão");
             } else {
                 snprintf(line, sizeof(line), "Voltar");
             }
