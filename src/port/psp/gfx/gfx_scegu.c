@@ -1266,62 +1266,6 @@ static void gfx_scegu_render_controller_mapping(int selectedIndex, const char* s
                                           gfx_scegu_rgba(218, 224, 218, 255));
 }
 
-static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusMessage, uint8_t highlightRed,
-                                          uint8_t highlightGreen, uint8_t highlightBlue) {
-    char line[80];
-    int row;
-
-    gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(0, 0, 0, 112));
-    gfx_scegu_draw_rect(34, 14, 412, 248, gfx_scegu_rgba(0, 0, 0, 154));
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 38, "Enhancements", 0.82f,
-                                  gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 180),
-                                  INTRAFONT_ALIGN_CENTER);
-
-#if OOT_PSP_USE_INTRAFONT
-    if (gfx_scegu_ensure_home_menu_font()) {
-        for (row = 0; row < OOT_PSP_ENH_COUNT + 4; row++) {
-            int y = 62 + (row * 18);
-            unsigned int color = gfx_scegu_rgba(218, 224, 218, 255);
-
-            if (selectedIndex == row) {
-                gfx_scegu_draw_rect(54, y - 14, 372, 18,
-                                    gfx_scegu_rgba(highlightRed, highlightGreen, highlightBlue, 205));
-                color = gfx_scegu_rgba(255, 255, 245, 255);
-            }
-
-            if (row < OOT_PSP_ENH_COUNT) {
-                snprintf(line, sizeof(line), "%s: %s", OotPspEnhancements_GetName((OotPspEnhancement)row),
-                         OotPspEnhancements_IsEnabled((OotPspEnhancement)row) ? "On" : "Off");
-            } else if (row == OOT_PSP_ENH_COUNT) {
-                snprintf(line, sizeof(line), "HUD size: %d%%", (int)OotPspEnhancements_GetHudScalePercent());
-            } else if (row == OOT_PSP_ENH_COUNT + 1) {
-                snprintf(line, sizeof(line), "Save enhancements.ini");
-            } else if (row == OOT_PSP_ENH_COUNT + 2) {
-                snprintf(line, sizeof(line), "Reset defaults");
-            } else {
-                snprintf(line, sizeof(line), "Back");
-            }
-
-            gfx_scegu_draw_home_menu_text(70, y, line, 0.6f, color, gfx_scegu_rgba(0, 0, 0, 180),
-                                          INTRAFONT_ALIGN_LEFT);
-        }
-
-        gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 254,
-                                      ((statusMessage != NULL) && (statusMessage[0] != '\0'))
-                                          ? statusMessage
-                                          : "Left/Right change  Cross select  Circle back",
-                                      0.48f, gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
-                                      INTRAFONT_ALIGN_CENTER);
-        return;
-    }
-#endif
-
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 116, "Enhancements", 4,
-                                          gfx_scegu_rgba(255, 255, 245, 255));
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 158, "Back", 4,
-                                          gfx_scegu_rgba(218, 224, 218, 255));
-}
-
 static void gfx_scegu_render_video_settings(int selectedIndex, const char* statusMessage, uint8_t highlightRed,
                                              uint8_t highlightGreen, uint8_t highlightBlue) {
     char line[80];
