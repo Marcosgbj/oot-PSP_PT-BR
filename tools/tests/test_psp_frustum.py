@@ -28,10 +28,13 @@ struct LoadedVertex {
     float x,y,z,w,_x,_y,_z,_w,u,v; struct RGBA color;
     uint8_t clip_rej,fog_alpha; uint16_t padding; float normal[3]; uint32_t lighting;
 };
-static bool anchored,sHudViewportFullscreen;
+static bool anchored,sHudViewportFullscreen,sHudAnchorBottom;
+typedef enum { OOT_PSP_HUD_ANCHOR_NONE, OOT_PSP_HUD_ANCHOR_LEFT, OOT_PSP_HUD_ANCHOR_CENTER, OOT_PSP_HUD_ANCHOR_RIGHT } OotPspHudAnchor;
+static OotPspHudAnchor sHudAnchor;
 static float sNdcAspectScale,sHudAnchorOffsetNdc,uploaded[4][4];
 static float sUploadedProjection[4][4],sClipProjection[4][4];
 static bool sUploadedProjectionValid;
+static float gfx_hud_scale(void) { return 1.0f; }
 typedef struct { float m[4][4]; } ScePspFMatrix4;
 #define GU_PROJECTION 0
 static unsigned uploads;

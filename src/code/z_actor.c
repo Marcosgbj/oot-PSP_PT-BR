@@ -15,6 +15,7 @@
 #include "sys_matrix.h"
 #if PLATFORM_PSP
 #include "oot_psp_frame_interpolation.h"
+#include "oot_psp_renderer.h"
 #endif
 #include "terminal.h"
 #include "translation.h"
@@ -807,6 +808,13 @@ void TitleCard_InitPlaceName(PlayState* play, TitleCardContext* titleCtx, void* 
                              s32 height, s32 delay) {
     SceneTableEntry* loadedScene = play->loadedScene;
     u32 size = loadedScene->titleFile.vromEnd - loadedScene->titleFile.vromStart;
+
+#if defined(TARGET_PSP)
+    /* Padded title-card asset entries can exceed giObjectSegment capacity. */
+    if (size > 0x1000 * LANGUAGE_MAX) {
+        size = 0x1000 * LANGUAGE_MAX;
+    }
+#endif
 
     if ((size != 0) && (size <= 0x1000 * LANGUAGE_MAX)) {
         DMA_REQUEST_SYNC(texture, loadedScene->titleFile.vromStart, size, "../z_actor.c", 2765);
@@ -2899,7 +2907,11 @@ s32 Actor_CullingVolumeTest(PlayState* play, Actor* actor, Vec3f* projPos, f32 p
         // a frustum shape in front of the camera and a box shape behind the camera.
         invW = (projW < 1.0f) ? 1.0f : 1.0f / (f32)projW;
 
+#if defined(TARGET_PSP)
+        if ((((fabsf(projPos->x) - actor->cullingVolumeScale) * invW) < OotPspRenderer_GetHorizontalViewScale()) &&
+#else
         if ((((fabsf(projPos->x) - actor->cullingVolumeScale) * invW) < 1.0f) &&
+#endif
             (((projPos->y + actor->cullingVolumeDownward) * invW) > -1.0f) &&
             (((projPos->y - actor->cullingVolumeScale) * invW) < 1.0f)) {
             return true;

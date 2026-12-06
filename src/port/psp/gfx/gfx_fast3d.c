@@ -35,6 +35,7 @@
 #include "oot_port_macros.h"
 #include "oot_psp_asset_loader.h"
 #include "oot_psp_compat.h"
+#include "oot_psp_enhancements.h"
 #include "oot_psp_gfx_ext.h"
 #include "oot_psp_shadow.h"
 #include "oot_psp_memory.h"
@@ -530,11 +531,17 @@ static inline bool gfx_get_render_tile_slot(uint8_t tile, int* slot) {
 static bool dropped_frame;
 static const struct RGBA white_color = {0xff, 0xff, 0xff, 0xff};
 static OotPspHudAnchor sHudAnchor;
+static bool sHudAnchorBottom;
 static bool sHudViewportFullscreen = true;
 static float sNdcAspectScale = 1.0f;
 static float sWidescreenMarginPixels;
 static float sHudAnchorOffsetPixels;
 static float sHudAnchorOffsetNdc;
+
+/* HUD size from the Enhancements menu, applied to anchored HUD elements. */
+static float gfx_hud_scale(void) {
+    return (float)OotPspEnhancements_GetHudScalePercent() / 100.0f;
+}
 static float sUploadedProjection[4][4] __attribute__((aligned(16)));
 static bool sUploadedProjectionValid;
 /* Effective GE projection decoded back to N64 clip-space depth. */
@@ -3974,17 +3981,45 @@ static bool gfx_hud_anchor_enabled(void);
 
 static inline __attribute__((always_inline)) void gfx_apply_projection_matrix(void) {
     float projection[4][4];
+    /* The game folds the camera rotation into the projection, so the w column
+     * of a perspective matrix can have its non-zero entry in any of the first
+     * three rows. An orthographic matrix has (0, 0, 0, w) there. */
+    const bool perspective = (rsp.P_matrix[0][3] != 0.0f) || (rsp.P_matrix[1][3] != 0.0f) ||
+                             (rsp.P_matrix[2][3] != 0.0f);
 
     if (!gfx_hud_anchor_enabled() || !sHudViewportFullscreen) {
+        /* Keep 3D geometry unstretched in 16:9 (narrower x scale shows more to
+         * the sides); leave orthographic matrices and sub-viewports as-is. */
+        if ((sNdcAspectScale != 1.0f) && perspective && !gfx_hud_anchor_enabled()) {
+            memcpy(projection, rsp.P_matrix, sizeof(projection));
+            for (size_t i = 0; i < 4; i++) {
+                projection[i][0] *= sNdcAspectScale;
+            }
+            gfx_upload_projection_matrix(projection);
+            return;
+        }
         gfx_upload_projection_matrix(rsp.P_matrix);
         return;
     }
 
     memcpy(projection, rsp.P_matrix, sizeof(projection));
-    {
-        for (size_t i = 0; i < 4; i++) {
-            projection[i][0] = (projection[i][0] * sNdcAspectScale) +
-                               (projection[i][3] * sHudAnchorOffsetNdc);
+    for (size_t i = 0; i < 4; i++) {
+        projection[i][0] = (projection[i][0] * sNdcAspectScale) +
+                           (projection[i][3] * sHudAnchorOffsetNdc);
+    }
+    if (sHudAnchor != OOT_PSP_HUD_ANCHOR_CENTER) {
+        const float scale = gfx_hud_scale();
+
+        if (scale != 1.0f) {
+            const float anchorX = (sHudAnchor == OOT_PSP_HUD_ANCHOR_LEFT)
+                                      ? -1.0f
+                                      : ((sHudAnchor == OOT_PSP_HUD_ANCHOR_RIGHT) ? 1.0f : 0.0f);
+            const float anchorY = sHudAnchorBottom ? -1.0f : 1.0f;
+
+            for (size_t i = 0; i < 4; i++) {
+                projection[i][0] = (scale * projection[i][0]) + ((1.0f - scale) * anchorX * projection[i][3]);
+                projection[i][1] = (scale * projection[i][1]) + ((1.0f - scale) * anchorY * projection[i][3]);
+            }
         }
     }
 
@@ -4072,6 +4107,10 @@ static void gfx_sp_pop_matrix(uint32_t count) {
 
 static float gfx_adjust_x_for_aspect_ratio(float x) {
     return x * sNdcAspectScale;
+}
+
+float gfx_get_horizontal_view_scale(void) {
+    return (sNdcAspectScale > 0.0f) ? (1.0f / sNdcAspectScale) : 1.0f;
 }
 
 static float gfx_hud_anchor_direction(void) {
@@ -5090,6 +5129,22 @@ static void gfx_calc_and_set_viewport(const Vp_t *viewport) {
     }
     height *= RATIO_Y;
     y *= RATIO_Y;
+
+    /* Scale anchored sub-viewport HUD elements (e.g. A button) around their edge. */
+    if (gfx_hud_anchor_enabled() && !sHudViewportFullscreen && (sHudAnchor != OOT_PSP_HUD_ANCHOR_CENTER)) {
+        const float scale = gfx_hud_scale();
+
+        if (scale != 1.0f) {
+            const float anchorX = (sHudAnchor == OOT_PSP_HUD_ANCHOR_LEFT) ? 0.0f
+                                                                          : (float)gfx_current_dimensions.width;
+            const float anchorY = sHudAnchorBottom ? 0.0f : (float)gfx_current_dimensions.height;
+
+            x = anchorX + ((x - anchorX) * scale);
+            y = anchorY + ((y - anchorY) * scale);
+            width *= scale;
+            height *= scale;
+        }
+    }
     
     rdp.viewport.x = x;
     rdp.viewport.y = y;
@@ -5208,6 +5263,26 @@ static void gfx_dp_set_scissor(uint32_t mode, uint32_t ulx, uint32_t uly, uint32
     float y = (SCREEN_HEIGHT - lry / 4.0f) * RATIO_Y;
     float width = (lrx - ulx) / 4.0f * RATIO_X;
     float height = (lry - uly) / 4.0f * RATIO_Y;
+    const bool fullScreen = (ulx == 0) && (uly == 0) && (lrx >= (SCREEN_WIDTH << 2)) && (lry >= (SCREEN_HEIGHT << 2));
+
+    if (gfx_hud_anchor_enabled() && !fullScreen) {
+        x = (ulx / 4.0f * RATIO_Y) + gfx_widescreen_margin_pixels() + gfx_hud_anchor_offset_pixels();
+        width = (lrx - ulx) / 4.0f * RATIO_Y;
+        if (sHudAnchor != OOT_PSP_HUD_ANCHOR_CENTER) {
+            const float scale = gfx_hud_scale();
+
+            if (scale != 1.0f) {
+                const float anchorX = (sHudAnchor == OOT_PSP_HUD_ANCHOR_LEFT) ? 0.0f
+                                                                              : (float)gfx_current_dimensions.width;
+                const float anchorY = sHudAnchorBottom ? 0.0f : (float)gfx_current_dimensions.height;
+
+                x = anchorX + ((x - anchorX) * scale);
+                y = anchorY + ((y - anchorY) * scale);
+                width *= scale;
+                height *= scale;
+            }
+        }
+    }
     
     struct XYWidthHeight scissor = { x, y, width, height };
 
@@ -6262,6 +6337,25 @@ static void gfx_draw_rectangle(int32_t ulx, int32_t uly, int32_t lrx, int32_t lr
 
         ulyf = (ulyf * halfHeight) + halfHeight;
         lryf = (lryf * halfHeight) + halfHeight;
+
+        if (gfx_hud_anchor_enabled() && !force_full_width && (sHudAnchor != OOT_PSP_HUD_ANCHOR_CENTER)) {
+            const float scale = gfx_hud_scale();
+
+            if (scale != 1.0f) {
+                const float width = (float)gfx_current_dimensions.width;
+                const float height = (float)gfx_current_dimensions.height;
+                const float anchorX = (sHudAnchor == OOT_PSP_HUD_ANCHOR_LEFT)
+                                          ? 0.0f
+                                          : ((sHudAnchor == OOT_PSP_HUD_ANCHOR_RIGHT) ? width : width * 0.5f);
+                const float anchorY =
+                    (sHudAnchorBottom || (((ulyf + lryf) * 0.5f) > (height * 0.5f))) ? height : 0.0f;
+
+                ulxf = anchorX + ((ulxf - anchorX) * scale);
+                lrxf = anchorX + ((lrxf - anchorX) * scale);
+                ulyf = anchorY + ((ulyf - anchorY) * scale);
+                lryf = anchorY + ((lryf - anchorY) * scale);
+            }
+        }
     }
     
     struct VertexColor* ul = &rsp.loaded_vertices_2D[0];
@@ -6582,11 +6676,13 @@ static void gfx_dp_noop(uint32_t tag) {
     }
 
     if ((tag & 0xFFFFFF00U) == OOT_PSP_HUD_ANCHOR_TAG) {
-        OotPspHudAnchor anchor = tag & 0xFF;
+        OotPspHudAnchor anchor = tag & 0x0F;
+        const bool bottom = (tag & OOT_PSP_HUD_ANCHOR_BOTTOM_FLAG) != 0;
 
-        if ((anchor <= OOT_PSP_HUD_ANCHOR_RIGHT) && (anchor != sHudAnchor)) {
+        if ((anchor <= OOT_PSP_HUD_ANCHOR_RIGHT) && ((anchor != sHudAnchor) || (bottom != sHudAnchorBottom))) {
             gfx_flush();
             sHudAnchor = anchor;
+            sHudAnchorBottom = bottom;
             gfx_update_screen_metrics();
             gfx_apply_projection_matrix();
         }
@@ -7869,6 +7965,7 @@ static void gfx_sp_reset() {
     rsp.lights_changed = true;
     rsp.rdp_half_1 = 0;
     sHudAnchor = OOT_PSP_HUD_ANCHOR_NONE;
+    sHudAnchorBottom = false;
     sHudViewportFullscreen = true;
     gfx_update_screen_metrics();
     memset(rsp.segments, 0, sizeof(rsp.segments));

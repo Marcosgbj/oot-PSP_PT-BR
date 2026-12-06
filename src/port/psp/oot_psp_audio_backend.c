@@ -2986,6 +2986,80 @@ static s32 OotPspAudioBackend_StartDiagnosticThread(void) {
 }
 #endif
 
+void OotPspAudioBackend_Shutdown(void) {
+    static volatile s32 sShutdownDone;
+    SceUInt timeout;
+
+    if (sShutdownDone) {
+        return;
+    }
+    sShutdownDone = true;
+
+    sAudioProducerThreadRunning = false;
+    sAudioOutputThreadRunning = false;
+#if OOT_PSP_AUDIO_DIAGNOSTICS
+    sAudioDiagnosticThreadRunning = false;
+#endif
+    if (sAudioProducerThreadId >= 0) {
+        timeout = 200 * 1000;
+        if (sceKernelWaitThreadEnd(sAudioProducerThreadId, &timeout) < 0) {
+            sceKernelTerminateThread(sAudioProducerThreadId);
+        }
+        sAudioProducerThreadId = -1;
+    }
+    if (sAudioOutputThreadId >= 0) {
+        timeout = 200 * 1000;
+        if (sceKernelWaitThreadEnd(sAudioOutputThreadId, &timeout) < 0) {
+            sceKernelTerminateThread(sAudioOutputThreadId);
+        }
+        sAudioOutputThreadId = -1;
+    }
+#if OOT_PSP_AUDIO_DIAGNOSTICS
+    if (sAudioDiagnosticThreadId >= 0) {
+        timeout = 200 * 1000;
+        if (sceKernelWaitThreadEnd(sAudioDiagnosticThreadId, &timeout) < 0) {
+            sceKernelTerminateThread(sAudioDiagnosticThreadId);
+        }
+        sAudioDiagnosticThreadId = -1;
+    }
+#endif
+
+#if OOT_PSP_AUDIO_MEDIA_ENGINE
+    if (sAudioMeBootStarted && (sAudioMeBootResult >= 0)) {
+        u32 start = sceKernelGetSystemTimeLow();
+
+        OotPspAudioBackend_WaitForCommands();
+        sAudioMeCompletionInterruptEnabled = false;
+        sAudioMeState = OOT_PSP_AUDIO_ME_STATE_STOP;
+        meLibSync();
+        while (sAudioMeState != OOT_PSP_AUDIO_ME_STATE_HALTED) {
+            if ((sceKernelGetSystemTimeLow() - start) >= (200 * 1000)) {
+                break;
+            }
+            sceKernelDelayThread(OOT_PSP_AUDIO_ME_POLL_USEC);
+        }
+    }
+    if (sAudioMeCompletionInterruptRegistered) {
+        sAudioMeCompletionInterruptEnabled = false;
+        sAudioMeCompletionInterruptReady = false;
+        sAudioMeCompletionInterruptRegistered = false;
+        sceKernelDisableSubIntr(PSP_MECODEC_INT, 0);
+        sceKernelReleaseSubIntrHandler(PSP_MECODEC_INT, 0);
+    }
+#endif
+
+    if (!sAudioSuspendOutputReleased) {
+        if (sAudioHardwareSrc) {
+            (void)sceAudioSRCOutputBlocking(PSP_AUDIO_VOLUME_MAX, NULL);
+            sceAudioSRCChRelease();
+            sAudioHardwareSrc = false;
+        } else if (sAudioOutputChannel >= 0) {
+            sceAudioChRelease(sAudioOutputChannel);
+            sAudioOutputChannel = -1;
+        }
+    }
+}
+
 static s32 OotPspAudioBackend_StartThreads(void) {
     SceUID threadId;
     s32 ret;

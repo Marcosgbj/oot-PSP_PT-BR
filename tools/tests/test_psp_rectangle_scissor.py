@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 interpreter = (ROOT / "src/port/psp/gfx/gfx_fast3d.c").read_text()
 backend = (ROOT / "src/port/psp/gfx/gfx_scegu.c").read_text()
 minimap = (ROOT / "src/code/z_map_exp.c").read_text().split("void Minimap_Draw(PlayState* play) {", 1)[1]
-assert minimap.index("gOotPspSetHudAnchor(OVERLAY_DISP++, OOT_PSP_HUD_ANCHOR_RIGHT)") < minimap.index("if (play->pauseCtx.state")
+assert minimap.index("gOotPspSetHudAnchor(OVERLAY_DISP++, OOT_PSP_HUD_ANCHOR_RIGHT | OOT_PSP_HUD_ANCHOR_BOTTOM_FLAG)") < minimap.index("if (play->pauseCtx.state")
 
 
 def section(source, start, end):
@@ -48,6 +48,11 @@ static struct XYWidthHeight drawn_scissor,drawn_viewport;
 static int scissor_calls;
 static int sScissorBounds[4];
 static float hudOffset,aspectScale=1;
+typedef enum { OOT_PSP_HUD_ANCHOR_NONE, OOT_PSP_HUD_ANCHOR_LEFT, OOT_PSP_HUD_ANCHOR_CENTER, OOT_PSP_HUD_ANCHOR_RIGHT } OotPspHudAnchor;
+static OotPspHudAnchor sHudAnchor;
+static bool sHudAnchorBottom;
+static bool gfx_hud_anchor_enabled(void) { return sHudAnchor != OOT_PSP_HUD_ANCHOR_NONE; }
+static float gfx_hud_scale(void) { return 1.0f; }
 static struct VertexColor rectangle[2];
 static void sceGuViewport(int x,int y,int w,int h) { (void)x;(void)y;(void)w;(void)h; }
 static void sceGuScissor(int x,int y,int r,int b) { (void)x;(void)y;(void)r;(void)b;scissor_calls++; }

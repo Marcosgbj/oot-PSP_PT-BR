@@ -75,6 +75,7 @@ typedef struct OotPspAudioProfileCounters {
 
 s32 OotPspAudioBackend_Init(void);
 s32 OotPspAudioBackend_BootMe(void);
+void OotPspAudioBackend_Shutdown(void);
 /* ME entry point only: recreate private command-building state after reset. */
 void OotPspAudioSynth_InitMe(void);
 /* Main thread only. Resume must also follow a failed prepare. */

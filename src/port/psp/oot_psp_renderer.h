@@ -19,6 +19,7 @@ void OotPspRenderer_RenderTask(const OSTask* task);
 bool OotPspRenderer_IsDepthClear(int32_t x, int32_t y);
 bool OotPspRenderer_DepthTest(int32_t x, int32_t y, float projectedZ);
 void OotPspRenderer_SetJpegBackgroundResolution(bool active, uint32_t width, uint32_t height);
+float OotPspRenderer_GetHorizontalViewScale(void);
 void OotPspRenderer_RequestPauseBackground(void);
 void OotPspRenderer_SetPauseBackgroundActive(bool active);
 void OotPspRenderer_RequestHomeMenuBackground(void);
@@ -26,7 +27,7 @@ void OotPspRenderer_SetHomeMenuBackgroundActive(bool active);
 int OotPspRenderer_ApplyVideoSettings(void);
 void OotPspRenderer_RenderHomeMenu(int selectedIndex, int screen, int submenuSelectedIndex,
                                    const char* statusMessage, uint8_t highlightRed, uint8_t highlightGreen,
-                                   uint8_t highlightBlue, int batteryPercent);
+                                   uint8_t highlightBlue, int batteryPercent, bool batteryExists, bool batteryCharging);
 void OotPspRenderer_RenderFirstBootProgress(uint32_t progressPermille, const char* statusMessage, bool error);
 
 #endif

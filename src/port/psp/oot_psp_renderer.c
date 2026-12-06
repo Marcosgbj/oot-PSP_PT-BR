@@ -20,7 +20,8 @@ extern void gfx_scegu_set_home_menu_background_active(bool active);
 extern int gfx_scegu_apply_video_mode(void);
 extern void gfx_scegu_render_home_menu(int selectedIndex, int screen, int submenuSelectedIndex,
                                        const char* statusMessage, uint8_t highlightRed, uint8_t highlightGreen,
-                                       uint8_t highlightBlue, int batteryPercent);
+                                       uint8_t highlightBlue, int batteryPercent, bool batteryExists,
+                                       bool batteryCharging);
 extern void gfx_scegu_render_first_boot_progress(uint32_t progressPermille, const char* statusMessage, bool error);
 extern bool gfx_scegu_depth_is_clear(int32_t x, int32_t y);
 extern bool gfx_scegu_depth_test(int32_t x, int32_t y, float projectedZ);
@@ -88,6 +89,8 @@ typedef struct OotPspHomeMenuRenderArgs {
     uint8_t highlightGreen;
     uint8_t highlightBlue;
     int batteryPercent;
+    bool batteryExists;
+    bool batteryCharging;
 } OotPspHomeMenuRenderArgs;
 
 typedef struct OotPspFirstBootProgressRenderArgs {
@@ -100,7 +103,8 @@ static void OotPspRenderer_DrawHomeMenu(void* arg) {
     const OotPspHomeMenuRenderArgs* menu = (const OotPspHomeMenuRenderArgs*)arg;
 
     gfx_scegu_render_home_menu(menu->selectedIndex, menu->screen, menu->submenuSelectedIndex, menu->statusMessage,
-                               menu->highlightRed, menu->highlightGreen, menu->highlightBlue, menu->batteryPercent);
+                               menu->highlightRed, menu->highlightGreen, menu->highlightBlue, menu->batteryPercent,
+                               menu->batteryExists, menu->batteryCharging);
 }
 
 static void OotPspRenderer_DrawFirstBootProgress(void* arg) {
@@ -173,6 +177,12 @@ void OotPspRenderer_SetJpegBackgroundResolution(bool active, uint32_t width, uin
     gfx_set_dimensions(width, height);
 }
 
+float OotPspRenderer_GetHorizontalViewScale(void) {
+    extern float gfx_get_horizontal_view_scale(void);
+
+    return gfx_get_horizontal_view_scale();
+}
+
 void OotPspRenderer_RequestPauseBackground(void) {
     OotPspRenderer_WaitIdle();
     gfx_scegu_request_pause_background();
@@ -210,7 +220,7 @@ int OotPspRenderer_ApplyVideoSettings(void) {
 
 void OotPspRenderer_RenderHomeMenu(int selectedIndex, int screen, int submenuSelectedIndex,
                                    const char* statusMessage, uint8_t highlightRed, uint8_t highlightGreen,
-                                   uint8_t highlightBlue, int batteryPercent) {
+                                   uint8_t highlightBlue, int batteryPercent, bool batteryExists, bool batteryCharging) {
     OotPspHomeMenuRenderArgs args;
 
     OotPspRenderer_Init();
@@ -224,6 +234,8 @@ void OotPspRenderer_RenderHomeMenu(int selectedIndex, int screen, int submenuSel
     args.highlightGreen = highlightGreen;
     args.highlightBlue = highlightBlue;
     args.batteryPercent = batteryPercent;
+    args.batteryExists = batteryExists;
+    args.batteryCharging = batteryCharging;
 
     gfx_render_callback_frame(OotPspRenderer_DrawHomeMenu, &args);
 }

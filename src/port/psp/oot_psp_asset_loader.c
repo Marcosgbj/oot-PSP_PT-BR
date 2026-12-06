@@ -46,7 +46,7 @@
 #define OOT_PSP_ASSET_DMA_COPY_MIN_SIZE     0x1000
 #define OOT_PSP_ASSET_DMA_COPY_MAX_SIZE     OOT_PSP_PACKED_CACHE_BLOCK_SIZE
 #define OOT_PSP_ASSET_CACHE_LINE_SIZE       64
-#define OOT_PSP_CACHE_ALLOCATION_COUNT          16
+#define OOT_PSP_CACHE_ALLOCATION_COUNT          24
 
 typedef struct OotPspLoadedAssetRange {
     uintptr_t ramStart;
@@ -155,6 +155,13 @@ static OotPspPinnedAssetWindowCache sOotPspPinnedAssetCaches[] = {
     { OOT_PSP_AUDIOBANK_ASSET_NAME, { NULL, NULL, 0, 0, 0, 0, false, false } },
     { OOT_PSP_AUDIOSEQ_ASSET_NAME, { NULL, NULL, 0, 0, 0, 0, false, false } },
     { OOT_PSP_DO_ACTION_ASSET_NAME, { NULL, NULL, 0, 0, 0, 0, false, false } },
+    /* Pause-menu icon sheets are small enough to stay pinned in memory instead of
+     * being re-read from the Memory Stick each time the pause screen opens. */
+    { "icon_item_static", { NULL, NULL, 0, 0, 0, 0, false, false } },
+    { "icon_item_nes_static", { NULL, NULL, 0, 0, 0, 0, false, false } },
+    { "icon_item_field_static", { NULL, NULL, 0, 0, 0, 0, false, false } },
+    { "icon_item_24_static", { NULL, NULL, 0, 0, 0, 0, false, false } },
+    { "icon_item_dungeon_static", { NULL, NULL, 0, 0, 0, 0, false, false } },
 };
 #define OOT_PSP_PINNED_ASSET_CACHE_COUNT (sizeof(sOotPspPinnedAssetCaches) / sizeof(sOotPspPinnedAssetCaches[0]))
 

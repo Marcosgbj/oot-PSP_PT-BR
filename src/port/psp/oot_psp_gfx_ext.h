@@ -22,6 +22,9 @@ typedef enum OotPspHudAnchor {
     OOT_PSP_HUD_ANCHOR_RIGHT,
 } OotPspHudAnchor;
 
+/* Combined with an anchor to enlarge the element up from the bottom edge. */
+#define OOT_PSP_HUD_ANCHOR_BOTTOM_FLAG 0x10
+
 #define gOotPspSetHudAnchor(pkt, anchor) gDPNoOpTag((pkt), OOT_PSP_HUD_ANCHOR_TAG | (anchor))
 #define gOotPspApplyVisMono(pkt) gDPNoOpTag((pkt), OOT_PSP_VISMONO_TAG)
 

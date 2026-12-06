@@ -17,6 +17,7 @@
 #include "oot_psp_audio_backend.h"
 #include "oot_psp_controls.h"
 #include "oot_psp_dve.h"
+#include "oot_psp_enhancements.h"
 #include "oot_psp_home_menu.h"
 #include "oot_psp_performance.h"
 #include "oot_psp_renderer.h"
@@ -132,6 +133,10 @@ static volatile s32 sOotPspPowerCallbackReady;
 
 static int OotPspExitCallback(UNUSED int arg1, UNUSED int arg2, UNUSED void* common) {
     sOotPspExitRequested = true;
+    /* Wait for any in-flight ME render frame and halt audio/ME cleanly
+     * before the system unloads the application. */
+    OotPspRenderer_WaitIdle();
+    OotPspAudioBackend_Shutdown();
 
     return 0;
 }
@@ -222,6 +227,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     OotPspControls_Load();
+    OotPspEnhancements_Load();
     OotPspGame_Init();
     Graph_Init(&gfxCtx);
     OotPspProfiler_Start();
@@ -272,6 +278,8 @@ int main(int argc, char** argv) {
         }
 
         if (nextInit == NULL) {
+            OotPspRenderer_WaitIdle();
+            OotPspAudioBackend_Shutdown();
             GameState_Destroy(gameState);
             SYSTEM_ARENA_FREE(gameState, __FILE__, __LINE__);
             break;
@@ -289,6 +297,8 @@ int main(int argc, char** argv) {
 #if defined(OOTDEBUG)
     OotPspPerformance_Flush();
 #endif
+    OotPspRenderer_WaitIdle();
+    OotPspAudioBackend_Shutdown();
     Graph_Destroy(&gfxCtx);
     OotPspDve_Shutdown();
     sceKernelExitGame();

@@ -425,7 +425,7 @@ void Minimap_Draw(PlayState* play) {
 #if PLATFORM_PSP
     /* Keep the map image, entrance/chest markers and compass arrows in the
      * same uniformly scaled right-anchored HUD space in 4:3 and 16:9. */
-    gOotPspSetHudAnchor(OVERLAY_DISP++, OOT_PSP_HUD_ANCHOR_RIGHT);
+    gOotPspSetHudAnchor(OVERLAY_DISP++, OOT_PSP_HUD_ANCHOR_RIGHT | OOT_PSP_HUD_ANCHOR_BOTTOM_FLAG);
 #endif
 
     if (play->pauseCtx.state <= PAUSE_STATE_INIT) {
