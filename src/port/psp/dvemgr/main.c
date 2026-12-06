@@ -1,4 +1,5 @@
 #include <pspsdk.h>
+#include <pspctrl.h>
 #include <pspkernel.h>
 #include <pspsysevent.h>
 
@@ -91,6 +92,20 @@ int pspDveMgrSetEdramSize(unsigned int size) {
 
     pspSdkSetK1(k1);
     return res;
+}
+
+unsigned int pspDveMgrGetButtons(void) {
+    int k1 = pspSdkSetK1(0);
+    SceCtrlData pad;
+    unsigned int buttons = 0;
+
+    memset(&pad, 0, sizeof(pad));
+    if (sceCtrlPeekBufferPositive(&pad, 1) > 0) {
+        buttons = pad.Buttons;
+    }
+
+    pspSdkSetK1(k1);
+    return buttons;
 }
 
 int module_start(SceSize args, void* argp) {

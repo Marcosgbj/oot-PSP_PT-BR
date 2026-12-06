@@ -16,6 +16,7 @@
 #define OOT_PSP_PACKED_ASSET_TEMP_PATH     "data/segments/oot_psp_assets.tmp"
 #define OOT_PSP_ROM_SIZE                   0x02000000U
 #define OOT_PSP_ROM_CRC32                  0xCD16C529U
+#define OOT_PSP_ROM_CRC32_PT_BR            0x882E5D5EU
 #define OOT_PSP_DMADATA_OFFSET             0x7430U
 #define OOT_PSP_DMADATA_COUNT              1510U
 #define OOT_PSP_TRANSFORM_ZERO_SELECTOR    56U
@@ -203,7 +204,7 @@ static s32 OotPspAssetBuilder_ValidateRom(SceUID fd) {
     }
     free(buffer);
 
-    if ((u32)crc != OOT_PSP_ROM_CRC32) {
+    if (((u32)crc != OOT_PSP_ROM_CRC32) && ((u32)crc != OOT_PSP_ROM_CRC32_PT_BR)) {
         OotPspAssetBuilder_ShowError("ROM checksum failed - NTSC 1.0 required");
         return false;
     }

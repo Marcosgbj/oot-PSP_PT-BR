@@ -16,6 +16,7 @@
 int pspDveMgrCheckVideoOut(void);
 int pspDveMgrSetVideoOut(int output, int mode, int width, int height, int x, int y, int z);
 int pspDveMgrSetEdramSize(unsigned int size);
+unsigned int pspDveMgrGetButtons(void);
 
 static SceUID sOotPspDveModuleId = -1;
 static int sOotPspDveModel = -1;
@@ -167,4 +168,12 @@ int OotPspDve_SetVideoOut(int output, int mode, int width, int height, int x, in
             (output == 2) ? OOT_PSP_DVE_CABLE_COMPOSITE : OOT_PSP_DVE_CABLE_COMPONENT;
     }
     return result;
+}
+
+unsigned int OotPspDve_GetButtons(void) {
+    if (sOotPspDveModuleId < 0) {
+        return 0;
+    }
+
+    return pspDveMgrGetButtons();
 }

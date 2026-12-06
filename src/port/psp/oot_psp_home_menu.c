@@ -9,6 +9,7 @@
 
 #include "color.h"
 #include "oot_psp_controls.h"
+#include "oot_psp_dve.h"
 #include "oot_psp_renderer.h"
 #include "oot_psp_video.h"
 
@@ -44,6 +45,7 @@
 #define OOT_PSP_HOME_MENU_FALLBACK_HIGHLIGHT_BLUE 78
 #define OOT_PSP_HOME_MENU_BUTTON_MASK \
     (PSP_CTRL_CIRCLE | PSP_CTRL_CROSS | PSP_CTRL_START | PSP_CTRL_UP | PSP_CTRL_DOWN | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)
+#define OOT_PSP_HOME_MENU_COMBO_MASK (PSP_CTRL_SELECT | PSP_CTRL_START)
 
 static volatile int sOpenRequested;
 static bool sActive;
@@ -65,6 +67,9 @@ static u32 OotPspHomeMenu_ReadButtons(void) {
 
     if (sceCtrlPeekBufferPositive(&pad, 1) > 0) {
         sCurrentButtons = pad.Buttons;
+    }
+    if ((sCurrentButtons & PSP_CTRL_HOME) == 0) {
+        sCurrentButtons |= (OotPspDve_GetButtons() & PSP_CTRL_HOME);
     }
 
     return sCurrentButtons;
@@ -247,7 +252,9 @@ void OotPspHomeMenu_Init(void) {
     sLastMenuInputUsec = 0;
     sStatusMessage[0] = '\0';
 
-    sceImposeSetHomePopup(0);
+    if (OotPspDve_IsAvailable()) {
+        sceImposeSetHomePopup(0);
+    }
 }
 
 static void OotPspHomeMenu_RequestOpen(void) {
@@ -289,10 +296,12 @@ static void OotPspHomeMenu_Render(const char* statusMessage, const Color_RGB8* t
 void OotPspHomeMenu_PollHomeButton(void) {
     u32 buttons = OotPspHomeMenu_ReadButtons();
     u32 pressed = buttons & ~sLastPolledButtons;
+    bool comboPressed = ((buttons & OOT_PSP_HOME_MENU_COMBO_MASK) == OOT_PSP_HOME_MENU_COMBO_MASK) &&
+                        ((pressed & OOT_PSP_HOME_MENU_COMBO_MASK) != 0);
 
     sLastPolledButtons = buttons;
 
-    if ((pressed & PSP_CTRL_HOME) && !sActive) {
+    if (!sActive && ((pressed & PSP_CTRL_HOME) || comboPressed)) {
         OotPspHomeMenu_RequestOpen();
     }
 }

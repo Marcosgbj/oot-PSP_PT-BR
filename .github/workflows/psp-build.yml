@@ -71,7 +71,7 @@ jobs:
 
       - name: Build with psp.sh
         shell: bash
-        run: ./psp.sh VERSION=ntsc-1.0 REGION=US
+        run: bash ./psp.sh VERSION=ntsc-1.0 REGION=US
 
       - name: Create installable archive
         shell: bash

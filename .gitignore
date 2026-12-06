@@ -12,6 +12,7 @@ compile_commands.json
 
 # Project-specific ignores
 extracted/
+Rom/
 build/
 expected/
 docs/doxygen/

@@ -19,5 +19,6 @@ unsigned int OotPspDve_GetEdramSize(void);
 int OotPspDve_RefreshCable(void);
 int OotPspDve_IsAvailable(void);
 int OotPspDve_SetVideoOut(int output, int mode, int width, int height, int x, int y, int z);
+unsigned int OotPspDve_GetButtons(void);
 
 #endif

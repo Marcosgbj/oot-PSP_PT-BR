@@ -127,7 +127,12 @@ static void OotPspProfiler_Stop(UNUSED int shouldDump) {
 }
 #endif
 
+static volatile s32 sOotPspExitRequested;
+static volatile s32 sOotPspPowerCallbackReady;
+
 static int OotPspExitCallback(UNUSED int arg1, UNUSED int arg2, UNUSED void* common) {
+    sOotPspExitRequested = true;
+
     return 0;
 }
 
@@ -136,8 +141,6 @@ static int OotPspPowerCallback(UNUSED int arg1, int powerInfo, UNUSED void* comm
 
     return 0;
 }
-
-static volatile s32 sOotPspPowerCallbackReady;
 
 static int OotPspCallbackThread(UNUSED SceSize args, UNUSED void* argp) {
     int exitCallbackId = sceKernelCreateCallback("OOT PSP Exit Callback", OotPspExitCallback, NULL);
@@ -234,6 +237,11 @@ int main(int argc, char** argv) {
         GameState_Init(gameState, nextInit, &gfxCtx);
 
         while (GameState_IsRunning(gameState)) {
+            if (sOotPspExitRequested) {
+                gameState->running = false;
+                nextInit = NULL;
+                break;
+            }
             OotPspSuspend_Poll();
             OotPspHomeMenu_PollHomeButton();
 
