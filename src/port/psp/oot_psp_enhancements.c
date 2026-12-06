@@ -189,7 +189,7 @@ s32 OotPspEnhancements_Save(void) {
     length += snprintf(buffer + length, sizeof(buffer) - length, "[enhancements]\n");
     for (i = 0; i < OOT_PSP_ENH_COUNT; i++) {
         length += snprintf(buffer + length, sizeof(buffer) - length, "%s = %s\n", sEnhancementInfo[i].iniName,
-                           sEnabled[i] ? "Ativado" : "Desativado");
+                           sEnabled[i] ? "on" : "off");
     }
     length += snprintf(buffer + length, sizeof(buffer) - length, "hud_scale = %d\n", (int)sHudScalePercent);
     if ((length < 0) || ((size_t)length >= sizeof(buffer))) {
