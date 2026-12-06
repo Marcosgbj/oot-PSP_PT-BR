@@ -10,20 +10,20 @@
 #include <string.h>
 #include <zlib.h>
 
-#define OOT_PSP_INPUT_ROM_PATH             "data/basrom.z64"
-#define OOT_PSP_INPUT_ROM_FALLBACK_PATH    "data/baserom.z64"
-#define OOT_PSP_PACKED_ASSET_PATH          "data/segments/oot_psp_assets.bin"
-#define OOT_PSP_PACKED_ASSET_TEMP_PATH     "data/segments/oot_psp_assets.tmp"
-#define OOT_PSP_ROM_SIZE                   0x02000000U
-#define OOT_PSP_ROM_CRC32                  0xCD16C529U
-#define OOT_PSP_ROM_CRC32_PT_BR            0x882E5D5EU
-#define OOT_PSP_DMADATA_OFFSET             0x7430U
-#define OOT_PSP_DMADATA_COUNT              1510U
-#define OOT_PSP_TRANSFORM_ZERO_SELECTOR    56U
-#define OOT_PSP_TRANSFORM_MAPPED_SELECTOR  57U
-#define OOT_PSP_IO_CHUNK_SIZE              0x4000U
-#define OOT_PSP_IO_ZERO_RETRY_COUNT        16
-#define OOT_PSP_IO_ZERO_RETRY_USEC         1000
+#define OOT_PSP_INPUT_ROM_PATH "data/basrom.z64"
+#define OOT_PSP_INPUT_ROM_FALLBACK_PATH "data/baserom.z64"
+#define OOT_PSP_PACKED_ASSET_PATH "data/segments/oot_psp_assets.bin"
+#define OOT_PSP_PACKED_ASSET_TEMP_PATH "data/segments/oot_psp_assets.tmp"
+#define OOT_PSP_ROM_SIZE 0x02000000U
+#define OOT_PSP_ROM_CRC32 0xCD16C529U
+#define OOT_PSP_ROM_CRC32_PT_BR 0x882E5D5EU
+#define OOT_PSP_DMADATA_OFFSET 0x7430U
+#define OOT_PSP_DMADATA_COUNT 1510U
+#define OOT_PSP_TRANSFORM_ZERO_SELECTOR 56U
+#define OOT_PSP_TRANSFORM_MAPPED_SELECTOR 57U
+#define OOT_PSP_IO_CHUNK_SIZE 0x4000U
+#define OOT_PSP_IO_ZERO_RETRY_COUNT 16
+#define OOT_PSP_IO_ZERO_RETRY_USEC 1000
 
 typedef struct OotPspDmaEntry {
     u32 vromStart;
@@ -114,8 +114,8 @@ static s32 OotPspAssetBuilder_WriteAt(SceUID fd, u32 offset, const void* input, 
     return true;
 }
 
-static s32 OotPspAssetBuilder_CopyUncompressedAsset(SceUID romFd, SceUID outputFd, u32 romOffset,
-                                                     u32 outputOffset, size_t size) {
+static s32 OotPspAssetBuilder_CopyUncompressedAsset(SceUID romFd, SceUID outputFd, u32 romOffset, u32 outputOffset,
+                                                    size_t size) {
     u8 buffer[OOT_PSP_IO_CHUNK_SIZE];
 
     while (size != 0) {
@@ -157,8 +157,7 @@ static SceUID OotPspAssetBuilder_OpenRom(char* pathBuffer, size_t pathBufferSize
 
 static s32 OotPspAssetBuilder_ValidateRom(SceUID fd) {
     static const u8 expectedHeader[16] = {
-        0x80, 0x37, 0x12, 0x40, 0x00, 0x00, 0x00, 0x0F,
-        0x80, 0x00, 0x04, 0x00, 0x00, 0x00, 0x14, 0x49,
+        0x80, 0x37, 0x12, 0x40, 0x00, 0x00, 0x00, 0x0F, 0x80, 0x00, 0x04, 0x00, 0x00, 0x00, 0x14, 0x49,
     };
     u8* buffer;
     u8 header[16];
@@ -175,12 +174,12 @@ static s32 OotPspAssetBuilder_ValidateRom(SceUID fd) {
 
     buffer = malloc(OOT_PSP_IO_CHUNK_SIZE);
     if (buffer == NULL) {
-        OotPspAssetBuilder_ShowError("Not enough memory to validate ROM");
+        OotPspAssetBuilder_ShowError("Memória insuficiente para validar a ROM");
         return false;
     }
     if (sceIoLseek32(fd, 0, PSP_SEEK_SET) < 0) {
         free(buffer);
-        OotPspAssetBuilder_ShowError("Could not read the ROM");
+        OotPspAssetBuilder_ShowError("Não foi possível ler a ROM");
         return false;
     }
     while (remaining != 0) {
@@ -189,7 +188,7 @@ static s32 OotPspAssetBuilder_ValidateRom(SceUID fd) {
 
         if (read <= 0) {
             free(buffer);
-            OotPspAssetBuilder_ShowError("Could not read the ROM");
+            OotPspAssetBuilder_ShowError("Não foi possível ler a ROM");
             return false;
         }
         crc = crc32(crc, buffer, read);
@@ -198,14 +197,14 @@ static s32 OotPspAssetBuilder_ValidateRom(SceUID fd) {
         if (((processed & 0xFFFFF) == 0) || (remaining == 0)) {
             char status[64];
 
-            snprintf(status, sizeof(status), "Validating ROM: %lu / 32 MB", (unsigned long)(processed >> 20));
+            snprintf(status, sizeof(status), "Validando a ROM: %lu / 32 MB", (unsigned long)(processed >> 20));
             OotPspAssetBuilder_ShowProgress((u32)((processed * 100) / OOT_PSP_ROM_SIZE), status);
         }
     }
     free(buffer);
 
     if (((u32)crc != OOT_PSP_ROM_CRC32) && ((u32)crc != OOT_PSP_ROM_CRC32_PT_BR)) {
-        OotPspAssetBuilder_ShowError("ROM checksum failed - NTSC 1.0 required");
+        OotPspAssetBuilder_ShowError("Falha na verificação de CRC da ROM - necessária ROM NTSC 1.0");
         return false;
     }
     return true;
@@ -248,8 +247,7 @@ static s32 OotPspAssetBuilder_DecompressYaz0(const u8* input, size_t inputSize, 
     u8 code = 0;
     u32 validBits = 0;
 
-    if ((inputSize < 16) || (memcmp(input, "Yaz0", 4) != 0) ||
-        (OotPspAssetBuilder_ReadBe32(input + 4) != outputSize)) {
+    if ((inputSize < 16) || (memcmp(input, "Yaz0", 4) != 0) || (OotPspAssetBuilder_ReadBe32(input + 4) != outputSize)) {
         return false;
     }
     input += 16;
@@ -301,8 +299,7 @@ static s32 OotPspAssetBuilder_DecompressYaz0(const u8* input, size_t inputSize, 
     return true;
 }
 
-static s32 OotPspAssetBuilder_LoadAsset(SceUID romFd, const OotPspDmaEntry* dma, u8** output,
-                                        size_t outputSize) {
+static s32 OotPspAssetBuilder_LoadAsset(SceUID romFd, const OotPspDmaEntry* dma, u8** output, size_t outputSize) {
     size_t storedSize = dma->romEnd != 0 ? dma->romEnd - dma->romStart : outputSize;
     u8* stored;
     u8* decoded;
@@ -332,8 +329,7 @@ static s32 OotPspAssetBuilder_LoadAsset(SceUID romFd, const OotPspDmaEntry* dma,
 }
 
 static s32 OotPspAssetBuilder_TransformAsset(u8* data, size_t size, size_t assetIndex, const u8** manifestCursor,
-                                             const u8* manifestEnd, const u8* permutations,
-                                             size_t permutationCount) {
+                                             const u8* manifestEnd, const u8* permutations, size_t permutationCount) {
     const u8* cursor = *manifestCursor;
     u32 manifestIndex;
     u32 manifestSize;
@@ -461,15 +457,14 @@ static s32 OotPspAssetBuilder_Build(SceUID romFd, const char* outputPath, const 
     s32 ok = false;
 
     if ((compressedSize < 12) || (memcmp(compressed, "OPZ4", 4) != 0)) {
-        OotPspAssetBuilder_ShowError("Conversion data is missing");
+        OotPspAssetBuilder_ShowError("Os dados de conversão estão faltando");
         return false;
     }
-    OotPspAssetBuilder_ShowProgress(100, "Preparing conversion data");
+    OotPspAssetBuilder_ShowProgress(100, "Preparando dados de conversão");
     manifestEntryCount = OotPspAssetBuilder_ReadLe32(compressed + 4);
     permutationCount = OotPspAssetBuilder_ReadLe32(compressed + 8);
-    if ((permutationCount != OOT_PSP_TRANSFORM_ZERO_SELECTOR) ||
-        (compressedSize < 12 + (permutationCount * 8))) {
-        OotPspAssetBuilder_ShowError("Conversion data is incompatible");
+    if ((permutationCount != OOT_PSP_TRANSFORM_ZERO_SELECTOR) || (compressedSize < 12 + (permutationCount * 8))) {
+        OotPspAssetBuilder_ShowError("Dados de conversão incompatíveis");
         return false;
     }
     permutations = compressed + 12;
@@ -478,18 +473,18 @@ static s32 OotPspAssetBuilder_Build(SceUID romFd, const char* outputPath, const 
 
     dmaEntries = malloc(sizeof(*dmaEntries) * OOT_PSP_DMADATA_COUNT);
     if (dmaEntries == NULL) {
-        OotPspAssetBuilder_ShowError("Not enough memory for asset setup");
+        OotPspAssetBuilder_ShowError("Não foi possível preparar o arquivo assets");
         goto cleanup;
     }
 
     if (!OotPspAssetBuilder_LoadDmaTable(romFd, dmaEntries)) {
-        OotPspAssetBuilder_ShowError("Could not read the ROM file table");
+        OotPspAssetBuilder_ShowError("Não foi possível ler a tabela de arquivos da ROM");
         goto cleanup;
     }
     sceIoRemove(tempPath);
     outputFd = sceIoOpen(tempPath, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
     if (outputFd < 0) {
-        OotPspAssetBuilder_ShowError("Could not create the asset file");
+        OotPspAssetBuilder_ShowError("Não foi possível criar o arquivo de assets");
         goto cleanup;
     }
 
@@ -501,27 +496,26 @@ static s32 OotPspAssetBuilder_Build(SceUID romFd, const char* outputPath, const 
         char status[64];
 
         if ((assetIndex & 7) == 0) {
-            snprintf(status, sizeof(status), "Converting assets: %lu / %lu", (unsigned long)assetIndex,
+            snprintf(status, sizeof(status), "Convertendo assets: %lu / %lu", (unsigned long)assetIndex,
                      (unsigned long)gOotPspExternalAssetCount);
-            OotPspAssetBuilder_ShowProgress(
-                100 + (u32)((assetIndex * 900) / gOotPspExternalAssetCount), status);
+            OotPspAssetBuilder_ShowProgress(100 + (u32)((assetIndex * 900) / gOotPspExternalAssetCount), status);
         }
 
         if ((dma == NULL) || ((dma->vromEnd - dma->vromStart) != assetSize)) {
-            snprintf(status, sizeof(status), "Could not extract %.36s", asset->name);
+            snprintf(status, sizeof(status), "Falha ao extrair %.36s", asset->name);
             OotPspAssetBuilder_ShowError(status);
             goto cleanup;
         }
 
         if ((asset->flags == 0) && (dma->romEnd == 0)) {
             if (!OotPspAssetBuilder_CopyUncompressedAsset(romFd, outputFd, dma->romStart, asset->fileOffset,
-                                                           assetSize)) {
-                OotPspAssetBuilder_ShowError("Could not copy data from the ROM");
+                                                          assetSize)) {
+                OotPspAssetBuilder_ShowError("Não foi possível copiar os dados da ROM");
                 goto cleanup;
             }
         } else {
             if (!OotPspAssetBuilder_LoadAsset(romFd, dma, &data, assetSize)) {
-                snprintf(status, sizeof(status), "Could not extract %.36s", asset->name);
+                snprintf(status, sizeof(status), "Falha ao extrair %.36s", asset->name);
                 OotPspAssetBuilder_ShowError(status);
                 free(data);
                 goto cleanup;
@@ -529,13 +523,13 @@ static s32 OotPspAssetBuilder_Build(SceUID romFd, const char* outputPath, const 
             if ((asset->flags != 0) &&
                 !OotPspAssetBuilder_TransformAsset(data, assetSize, assetIndex, &manifestCursor, manifestEnd,
                                                    permutations, permutationCount)) {
-                snprintf(status, sizeof(status), "Could not convert %.36s", asset->name);
+                snprintf(status, sizeof(status), "Falha ao converter %.36s", asset->name);
                 OotPspAssetBuilder_ShowError(status);
                 free(data);
                 goto cleanup;
             }
             if (!OotPspAssetBuilder_WriteAt(outputFd, asset->fileOffset, data, assetSize)) {
-                OotPspAssetBuilder_ShowError("Could not write the asset file");
+                OotPspAssetBuilder_ShowError("Não foi possível escrever o arquivo assets");
                 free(data);
                 goto cleanup;
             }
@@ -543,20 +537,20 @@ static s32 OotPspAssetBuilder_Build(SceUID romFd, const char* outputPath, const 
         }
         nativeSeen += asset->flags != 0;
         if ((assetIndex + 1) == gOotPspExternalAssetCount) {
-            snprintf(status, sizeof(status), "Converting assets: %lu / %lu", (unsigned long)(assetIndex + 1),
+            snprintf(status, sizeof(status), "Convertendo assets: %lu / %lu", (unsigned long)(assetIndex + 1),
                      (unsigned long)gOotPspExternalAssetCount);
             OotPspAssetBuilder_ShowProgress(1000, status);
         }
     }
     if ((nativeSeen != manifestEntryCount) || (manifestCursor != manifestEnd)) {
-        OotPspAssetBuilder_ShowError("Conversion data did not match the ROM");
+        OotPspAssetBuilder_ShowError("Os dados de conversão não batem com a ROM");
         goto cleanup;
     }
     sceIoClose(outputFd);
     outputFd = -1;
     sceIoRemove(outputPath);
     if (sceIoRename(tempPath, outputPath) < 0) {
-        OotPspAssetBuilder_ShowError("Could not finish the asset file");
+        OotPspAssetBuilder_ShowError("Não foi possível finalizar a criação do arquivo assets");
         goto cleanup;
     }
     ok = true;
@@ -596,7 +590,7 @@ s32 OotPspAssetBuilder_Ensure(void) {
 
     sOotPspAssetBuilderProgress = 0;
     sOotPspAssetBuilderErrorShown = false;
-    OotPspAssetBuilder_ShowProgress(0, "Checking NTSC 1.0 ROM");
+    OotPspAssetBuilder_ShowProgress(0, "Verificando ROM NTSC 1.0");
 
     directoryPath = OotPsp_ResolveRootPath("data", directoryBuffer, sizeof(directoryBuffer));
     sceIoMkdir(directoryPath, 0777);
@@ -605,18 +599,18 @@ s32 OotPspAssetBuilder_Ensure(void) {
 
     romFd = OotPspAssetBuilder_OpenRom(romBuffer, sizeof(romBuffer));
     if (romFd < 0) {
-        OotPspAssetBuilder_ShowError("ROM not found at data/basrom.z64");
+        OotPspAssetBuilder_ShowError("Não foi possível encontrar a ROM em data/basrom.z64");
         sceKernelDelayThread(3000000);
         return false;
     }
     ok = OotPspAssetBuilder_ValidateRom(romFd) && OotPspAssetBuilder_Build(romFd, outputPath, tempPath);
     sceIoClose(romFd);
     if (ok) {
-        OotPspAssetBuilder_ShowProgress(1000, "Asset setup complete");
+        OotPspAssetBuilder_ShowProgress(1000, "Preparação de Assets concluída");
         sceKernelDelayThread(250000);
     } else {
         if (!sOotPspAssetBuilderErrorShown) {
-            OotPspAssetBuilder_ShowError("Asset setup failed");
+            OotPspAssetBuilder_ShowError("Falha na preparação de Assets");
         }
         sceKernelDelayThread(3000000);
     }

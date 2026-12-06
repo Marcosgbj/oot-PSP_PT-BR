@@ -27,36 +27,36 @@ typedef struct OotPspN64Action {
 } OotPspN64Action;
 
 static OotPspButtonBinding sButtonBindings[] = {
-    { "cross", "Cross", PSP_CTRL_CROSS, BTN_A, BTN_A },
-    { "circle", "Circle", PSP_CTRL_CIRCLE, BTN_B, BTN_B },
-    { "triangle", "Triangle", PSP_CTRL_TRIANGLE, BTN_CUP, BTN_CUP },
-    { "square", "Square", PSP_CTRL_SQUARE, BTN_CLEFT, BTN_CLEFT },
-    { "ltrigger", "L Trigger", PSP_CTRL_LTRIGGER, BTN_Z, BTN_Z },
-    { "rtrigger", "R Trigger", PSP_CTRL_RTRIGGER, BTN_R, BTN_R },
+    { "cruz", "Cruz", PSP_CTRL_CROSS, BTN_A, BTN_A },
+    { "círculo", "Círculo", PSP_CTRL_CIRCLE, BTN_B, BTN_B },
+    { "triangulo", "Triangulo", PSP_CTRL_TRIANGLE, BTN_CUP, BTN_CUP },
+    { "quadrado", "Quadrado", PSP_CTRL_SQUARE, BTN_CLEFT, BTN_CLEFT },
+    { "gatilho esq.", "Gatilho esq.", PSP_CTRL_LTRIGGER, BTN_Z, BTN_Z },
+    { "gatilho dir.", "Gatilho dir.", PSP_CTRL_RTRIGGER, BTN_R, BTN_R },
     { "start", "Start", PSP_CTRL_START, BTN_START, BTN_START },
     { "select", "Select", PSP_CTRL_SELECT, BTN_L, BTN_L },
-    { "up", "D-Pad Up", PSP_CTRL_UP, BTN_CUP, BTN_CUP },
-    { "down", "D-Pad Down", PSP_CTRL_DOWN, BTN_CDOWN, BTN_CDOWN },
-    { "left", "D-Pad Left", PSP_CTRL_LEFT, BTN_CLEFT, BTN_CLEFT },
-    { "right", "D-Pad Right", PSP_CTRL_RIGHT, BTN_CRIGHT, BTN_CRIGHT },
+    { "Cima", "D-Pad Cima", PSP_CTRL_UP, BTN_CUP, BTN_CUP },
+    { "baixo", "D-Pad Baixo", PSP_CTRL_DOWN, BTN_CDOWN, BTN_CDOWN },
+    { "esquerdo", "D-Pad Esquerdo", PSP_CTRL_LEFT, BTN_CLEFT, BTN_CLEFT },
+    { "direito", "D-Pad Direito", PSP_CTRL_RIGHT, BTN_CRIGHT, BTN_CRIGHT },
 };
 
 static const OotPspN64Action sN64Actions[] = {
-    { "none", "None", 0 },
+    { "nada", "Nada", 0 },
     { "A", "A", BTN_A },
     { "B", "B", BTN_B },
     { "Z", "Z", BTN_Z },
     { "Start", "Start", BTN_START },
-    { "D-Up", "D-Up", BTN_DUP },
-    { "D-Down", "D-Down", BTN_DDOWN },
-    { "D-Left", "D-Left", BTN_DLEFT },
-    { "D-Right", "D-Right", BTN_DRIGHT },
+    { "Cima", "D-Pad Cima", BTN_DUP },
+    { "Baixo", "D-Pad Baixo", BTN_DDOWN },
+    { "Esquerdo", "D-Pad Esquerdo", BTN_DLEFT },
+    { "Direito", "D-Pad Direito", BTN_DRIGHT },
     { "L", "L", BTN_L },
     { "R", "R", BTN_R },
-    { "C-Up", "C-Up", BTN_CUP },
-    { "C-Down", "C-Down", BTN_CDOWN },
-    { "C-Left", "C-Left", BTN_CLEFT },
-    { "C-Right", "C-Right", BTN_CRIGHT },
+    { "C-Cima", "C-Cima", BTN_CUP },
+    { "C-Baixo", "C-Baixo", BTN_CDOWN },
+    { "C-Esquerdo", "C-Esquerdo", BTN_CLEFT },
+    { "C-Direito", "C-Direito", BTN_CRIGHT },
 };
 
 static int sDeadzone;
@@ -97,8 +97,7 @@ static char* OotPspControls_Trim(char* text) {
     }
 
     end = text + strlen(text);
-    while ((end > text) &&
-           ((end[-1] == ' ') || (end[-1] == '\t') || (end[-1] == '\r') || (end[-1] == '\n'))) {
+    while ((end > text) && ((end[-1] == ' ') || (end[-1] == '\t') || (end[-1] == '\r') || (end[-1] == '\n'))) {
         end--;
     }
     *end = '\0';
@@ -277,10 +276,9 @@ s32 OotPspControls_Load(void) {
             if (OotPspControls_StrIcmp(key, "deadzone") == 0) {
                 OotPspControls_SetDeadzone(atoi(value));
             } else if (OotPspControls_StrIcmp(key, "n64_stick_scaling") == 0) {
-                OotPspControls_SetN64StickScalingEnabled((OotPspControls_StrIcmp(value, "off") != 0) &&
-                                                         (OotPspControls_StrIcmp(value, "false") != 0) &&
-                                                         (OotPspControls_StrIcmp(value, "no") != 0) &&
-                                                         (OotPspControls_StrIcmp(value, "0") != 0));
+                OotPspControls_SetN64StickScalingEnabled(
+                    (OotPspControls_StrIcmp(value, "off") != 0) && (OotPspControls_StrIcmp(value, "false") != 0) &&
+                    (OotPspControls_StrIcmp(value, "no") != 0) && (OotPspControls_StrIcmp(value, "0") != 0));
             }
         }
     }
@@ -300,13 +298,13 @@ s32 OotPspControls_Save(void) {
 
     OotPspControls_EnsureInitialized();
 
-#define OOT_PSP_CONTROLS_APPEND(...)                                                        \
-    do {                                                                                     \
+#define OOT_PSP_CONTROLS_APPEND(...)                                                             \
+    do {                                                                                         \
         written = snprintf(iniBuffer + offset, sizeof(iniBuffer) - (size_t)offset, __VA_ARGS__); \
-        if ((written < 0) || ((size_t)written >= sizeof(iniBuffer) - (size_t)offset)) {      \
-            return -1;                                                                       \
-        }                                                                                    \
-        offset += written;                                                                   \
+        if ((written < 0) || ((size_t)written >= sizeof(iniBuffer) - (size_t)offset)) {          \
+            return -1;                                                                           \
+        }                                                                                        \
+        offset += written;                                                                       \
     } while (0)
 
     OOT_PSP_CONTROLS_APPEND("[buttons]\n");
@@ -317,7 +315,7 @@ s32 OotPspControls_Save(void) {
 
     OOT_PSP_CONTROLS_APPEND("\n[analog]\n");
     OOT_PSP_CONTROLS_APPEND("deadzone = %d\n", sDeadzone);
-    OOT_PSP_CONTROLS_APPEND("n64_stick_scaling = %s\n", sN64StickScalingEnabled ? "on" : "off");
+    OOT_PSP_CONTROLS_APPEND("n64_stick_scaling = %s\n", sN64StickScalingEnabled ? "Ativado" : "Desativado");
 
 #undef OOT_PSP_CONTROLS_APPEND
 
@@ -380,8 +378,8 @@ void OotPspControls_MapStick(u8 rawX, u8 rawY, s8* outX, s8* outY) {
     scaled = (magnitude - (float)sDeadzone) / (OOT_PSP_PSP_STICK_MAX - (float)sDeadzone);
     if (sN64StickScalingEnabled) {
         /* Use the PSP stick's full travel for the N64's usable range. */
-        outMagnitude = OOT_PSP_N64_STICK_MIN_RESPONSE +
-                       (scaled * (OOT_PSP_N64_STICK_MAX - OOT_PSP_N64_STICK_MIN_RESPONSE));
+        outMagnitude =
+            OOT_PSP_N64_STICK_MIN_RESPONSE + (scaled * (OOT_PSP_N64_STICK_MAX - OOT_PSP_N64_STICK_MIN_RESPONSE));
     } else {
         outMagnitude = scaled * OOT_PSP_PSP_STICK_MAX;
     }
@@ -437,8 +435,8 @@ void OotPspControls_GetBindingValueText(int index, char* buffer, size_t bufferSi
 
     for (i = 1; i < (int)(sizeof(sN64Actions) / sizeof(sN64Actions[0])); i++) {
         if (mask & sN64Actions[i].n64Mask) {
-            int written = snprintf(buffer + used, bufferSize - used, "%s%s", (used > 0) ? "+" : "",
-                                   sN64Actions[i].displayName);
+            int written =
+                snprintf(buffer + used, bufferSize - used, "%s%s", (used > 0) ? "+" : "", sN64Actions[i].displayName);
 
             if ((written < 0) || ((size_t)written >= bufferSize - used)) {
                 buffer[bufferSize - 1] = '\0';

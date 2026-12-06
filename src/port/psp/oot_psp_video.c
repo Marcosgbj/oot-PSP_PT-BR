@@ -49,8 +49,7 @@ static char* OotPspVideo_Trim(char* text) {
         text++;
     }
     end = text + strlen(text);
-    while ((end > text) &&
-           ((end[-1] == ' ') || (end[-1] == '\t') || (end[-1] == '\r') || (end[-1] == '\n'))) {
+    while ((end > text) && ((end[-1] == ' ') || (end[-1] == '\t') || (end[-1] == '\r') || (end[-1] == '\n'))) {
         end--;
     }
     *end = '\0';
@@ -155,10 +154,10 @@ void OotPspVideo_Init(const char* executablePath) {
         key = OotPspVideo_Trim(line);
         value = OotPspVideo_Trim(equals + 1);
 
-        if (OotPspVideo_StrIcmp(key, "output") == 0) {
-            sOotPspVideoOutput = (OotPspVideo_StrIcmp(value, "tv") == 0) ? OOT_PSP_VIDEO_OUTPUT_TV
-                                                                          : OOT_PSP_VIDEO_OUTPUT_LCD;
-        } else if (OotPspVideo_StrIcmp(key, "resolution") == 0) {
+        if (OotPspVideo_StrIcmp(key, "saída") == 0) {
+            sOotPspVideoOutput =
+                (OotPspVideo_StrIcmp(value, "tv") == 0) ? OOT_PSP_VIDEO_OUTPUT_TV : OOT_PSP_VIDEO_OUTPUT_LCD;
+        } else if (OotPspVideo_StrIcmp(key, "resolução") == 0) {
             if (OotPspVideo_StrIcmp(value, "480i") == 0) {
                 sOotPspVideoResolution = OOT_PSP_VIDEO_RESOLUTION_480I;
             } else if (OotPspVideo_StrIcmp(value, "240p") == 0) {
@@ -166,16 +165,15 @@ void OotPspVideo_Init(const char* executablePath) {
             } else {
                 sOotPspVideoResolution = OOT_PSP_VIDEO_RESOLUTION_480P;
             }
-        } else if (OotPspVideo_StrIcmp(key, "aspect") == 0) {
-            sOotPspVideoAspect = (OotPspVideo_StrIcmp(value, "4:3") == 0) ? OOT_PSP_VIDEO_ASPECT_4_3
-                                                                          : OOT_PSP_VIDEO_ASPECT_16_9;
+        } else if (OotPspVideo_StrIcmp(key, "aspecto") == 0) {
+            sOotPspVideoAspect =
+                (OotPspVideo_StrIcmp(value, "4:3") == 0) ? OOT_PSP_VIDEO_ASPECT_4_3 : OOT_PSP_VIDEO_ASPECT_16_9;
         } else if (OotPspVideo_StrIcmp(key, "fps") == 0) {
             OotPspVideo_SetFrameRate(OotPspVideo_StrIcmp(value, "60") == 0 ? 60 : 20);
         } else if (OotPspVideo_StrIcmp(key, "vsync") == 0) {
-            OotPspVideo_SetVSyncEnabled((OotPspVideo_StrIcmp(value, "off") != 0) &&
-                                      (OotPspVideo_StrIcmp(value, "false") != 0) &&
-                                      (OotPspVideo_StrIcmp(value, "no") != 0) &&
-                                      (OotPspVideo_StrIcmp(value, "0") != 0));
+            OotPspVideo_SetVSyncEnabled(
+                (OotPspVideo_StrIcmp(value, "off") != 0) && (OotPspVideo_StrIcmp(value, "false") != 0) &&
+                (OotPspVideo_StrIcmp(value, "no") != 0) && (OotPspVideo_StrIcmp(value, "0") != 0));
         }
     }
 
@@ -206,10 +204,11 @@ int OotPspVideo_Save(void) {
     resolutionName = (sOotPspVideoResolution == OOT_PSP_VIDEO_RESOLUTION_480I)
                          ? "480i"
                          : ((sOotPspVideoResolution == OOT_PSP_VIDEO_RESOLUTION_240P) ? "240p" : "480p");
-    length = snprintf(buffer, sizeof(buffer), "[video]\noutput = %s\nresolution = %s\naspect = %s\nvsync = %s\nfps = %d\n",
-                      (sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_TV) ? "tv" : "lcd", resolutionName,
-                      (sOotPspVideoAspect == OOT_PSP_VIDEO_ASPECT_4_3) ? "4:3" : "16:9",
-                      sOotPspVideoVSync ? "on" : "off", sOotPspVideoFrameRate);
+    length =
+        snprintf(buffer, sizeof(buffer), "[video]\nsaída = %s\nresolução = %s\naspecto = %s\nvsync = %s\nfps = %d\n",
+                 (sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_TV) ? "tv" : "lcd", resolutionName,
+                 (sOotPspVideoAspect == OOT_PSP_VIDEO_ASPECT_4_3) ? "4:3" : "16:9", sOotPspVideoVSync ? "on" : "off",
+                 sOotPspVideoFrameRate);
     if ((length < 0) || ((size_t)length >= sizeof(buffer))) {
         return -1;
     }
@@ -242,10 +241,9 @@ int OotPspVideo_IsTvSelected(void) {
 void OotPspVideo_CycleOutput(int direction) {
     (void)direction;
     if (OotPspVideo_RefreshTvAvailability()) {
-        sOotPspVideoOutput = (sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_LCD) ? OOT_PSP_VIDEO_OUTPUT_TV
-                                                                              : OOT_PSP_VIDEO_OUTPUT_LCD;
-        if ((sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_TV) &&
-            (OotPspDve_GetCable() == OOT_PSP_DVE_CABLE_COMPOSITE) &&
+        sOotPspVideoOutput =
+            (sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_LCD) ? OOT_PSP_VIDEO_OUTPUT_TV : OOT_PSP_VIDEO_OUTPUT_LCD;
+        if ((sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_TV) && (OotPspDve_GetCable() == OOT_PSP_DVE_CABLE_COMPOSITE) &&
             (sOotPspVideoResolution == OOT_PSP_VIDEO_RESOLUTION_480P)) {
             sOotPspVideoResolution = OOT_PSP_VIDEO_RESOLUTION_480I;
         }
@@ -284,8 +282,8 @@ void OotPspVideo_CycleAspect(int direction) {
     if (sOotPspVideoResolution == OOT_PSP_VIDEO_RESOLUTION_240P) {
         return;
     }
-    sOotPspVideoAspect = (sOotPspVideoAspect == OOT_PSP_VIDEO_ASPECT_4_3) ? OOT_PSP_VIDEO_ASPECT_16_9
-                                                                          : OOT_PSP_VIDEO_ASPECT_4_3;
+    sOotPspVideoAspect =
+        (sOotPspVideoAspect == OOT_PSP_VIDEO_ASPECT_4_3) ? OOT_PSP_VIDEO_ASPECT_16_9 : OOT_PSP_VIDEO_ASPECT_4_3;
 }
 
 int OotPspVideo_GetFrameRate(void) {
@@ -329,8 +327,7 @@ const char* OotPspVideo_GetResolutionName(void) {
 }
 
 const char* OotPspVideo_GetAspectName(void) {
-    if ((sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_TV) &&
-        (sOotPspVideoResolution == OOT_PSP_VIDEO_RESOLUTION_240P)) {
+    if ((sOotPspVideoOutput == OOT_PSP_VIDEO_OUTPUT_TV) && (sOotPspVideoResolution == OOT_PSP_VIDEO_RESOLUTION_240P)) {
         return "4:3 (fixed)";
     }
     return (sOotPspVideoAspect == OOT_PSP_VIDEO_ASPECT_4_3) ? "4:3" : "16:9";
@@ -340,8 +337,8 @@ static void OotPspVideo_ResolveMode(OotPspVideoOutput output, OotPspVideoResolut
                                     OotPspVideoAspect aspect, OotPspVideoMode* mode) {
     int useTv = (output == OOT_PSP_VIDEO_OUTPUT_TV) && OotPspVideo_IsTvAvailable();
     int useCrt240p = resolution == OOT_PSP_VIDEO_RESOLUTION_240P;
-    int useInterlaced = (resolution != OOT_PSP_VIDEO_RESOLUTION_480P) ||
-                        (OotPspDve_GetCable() == OOT_PSP_DVE_CABLE_COMPOSITE);
+    int useInterlaced =
+        (resolution != OOT_PSP_VIDEO_RESOLUTION_480P) || (OotPspDve_GetCable() == OOT_PSP_DVE_CABLE_COMPOSITE);
 
     memset(mode, 0, sizeof(*mode));
     mode->tvOutput = useTv;

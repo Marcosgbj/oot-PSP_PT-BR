@@ -31,7 +31,7 @@
 #if OOT_PSP_USE_INTRAFONT
 #include <intraFont.h>
 #else
-#define INTRAFONT_ALIGN_LEFT   0
+#define INTRAFONT_ALIGN_LEFT 0
 #define INTRAFONT_ALIGN_CENTER 0
 #endif
 
@@ -84,7 +84,8 @@ static size_t sVramSize = PSP_PHAT_VRAM_SIZE;
 #define FRAMEBUFFER_SIZE ((size_t)BUF_WIDTH * (size_t)SCR_HEIGHT * (size_t)sColorPixelSize)
 #define VRAM_SIZE (sVramSize)
 
-float identity_matrix[4][4] __attribute__((aligned(16))) = { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } };
+float identity_matrix[4][4]
+    __attribute__((aligned(16))) = { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } };
 
 /* Shader IDs
 id        alp fog edg nse ut0 ut1 num sin0 sin1 mul0 mul1 mix0 mix1 cas
@@ -221,20 +222,20 @@ static unsigned int getMemorySize(unsigned int width, unsigned int height, unsig
 }
 
 #define TEX_ALIGNMENT (16)
-void *getStaticVramBuffer(unsigned int width, unsigned int height, unsigned int psm) {
+void* getStaticVramBuffer(unsigned int width, unsigned int height, unsigned int psm) {
     unsigned int memSize = getMemorySize(width, height, psm);
-    void *result = (void *) (staticOffset | 0x40000000);
+    void* result = (void*)(staticOffset | 0x40000000);
     staticOffset += memSize;
 
     return result;
 }
 
-void *getStaticVramBufferBytes(size_t bytes) {
+void* getStaticVramBufferBytes(size_t bytes) {
     unsigned int memSize = bytes;
-    void *result = (void *) (staticOffset | 0x40000000);
+    void* result = (void*)(staticOffset | 0x40000000);
     staticOffset += memSize;
 
-    return (void *) (((unsigned int) result) + ((unsigned int) sceGeEdramGetAddr()));
+    return (void*)(((unsigned int)result) + ((unsigned int)sceGeEdramGetAddr()));
 }
 
 static size_t getStaticVramBytesRemaining(void) {
@@ -316,8 +317,8 @@ typedef struct VertexColor {
  * avoiding an increasingly expensive linear scan during long play sessions. */
 static struct ShaderProgram shader_program_cache[SHADER_PROGRAM_CACHE_CAPACITY];
 static uint16_t shader_program_cache_count;
-static struct ShaderProgram *cur_shader = NULL;
-static struct ShaderProgram *sAppliedShader = NULL;
+static struct ShaderProgram* cur_shader = NULL;
+static struct ShaderProgram* sAppliedShader = NULL;
 static struct SamplerState tmu_state[2];
 static int active_texture_tile = -1;
 static struct SamplerState sAppliedSamplerState;
@@ -327,37 +328,37 @@ static bool sDepthTestEnabled = true;
 static bool sDepthWriteEnabled = true;
 static unsigned int sAppliedDepthBias = ~0U;
 static unsigned int sTextureEnvColor = 0xffffffff;
-static void *sDrawBuffer;
-static void *sDisplayBuffer;
-static void *sDepthBuffer;
-static void *sShadowMaskBuffer;
+static void* sDrawBuffer;
+static void* sDisplayBuffer;
+static void* sDepthBuffer;
+static void* sShadowMaskBuffer;
 static int sScissorBounds[4];
-static void *sPrimaryBuffer;
-static void *sSecondaryBuffer;
-static void *sColorBuffers[3];
-static void *sPendingBuffer;
+static void* sPrimaryBuffer;
+static void* sSecondaryBuffer;
+static void* sColorBuffers[3];
+static void* sPendingBuffer;
 static int sColorBufferCount;
 static bool sInterlacedOutput;
 static bool sCrt240pOutput;
 static bool sPauseBgActive;
 static bool sPauseBgCaptureRequested;
 static bool sPauseBgCaptured;
-static void *sPauseBgBuffer;
+static void* sPauseBgBuffer;
 static bool sHomeMenuBgActive;
 static bool sHomeMenuBgCaptureRequested;
 static bool sHomeMenuBgCaptured;
-static void *sHomeMenuBgBuffer;
-static void *sHomeMenuBgBlurScratch;
+static void* sHomeMenuBgBuffer;
+static void* sHomeMenuBgBlurScratch;
 #if OOT_PSP_USE_INTRAFONT
-static intraFont *sHomeMenuFont;
+static intraFont* sHomeMenuFont;
 static bool sHomeMenuFontInitTried;
 #endif
 
-static struct ShaderProgram *gfx_scegu_probe_shader_cache(uint32_t shader_id, bool *found) {
+static struct ShaderProgram* gfx_scegu_probe_shader_cache(uint32_t shader_id, bool* found) {
     size_t cacheIndex = (shader_id * 0x9E3779B1U) >> 24;
 
     for (size_t probe = 0; probe < SHADER_PROGRAM_CACHE_CAPACITY; probe++) {
-        struct ShaderProgram *prg = &shader_program_cache[cacheIndex];
+        struct ShaderProgram* prg = &shader_program_cache[cacheIndex];
 
         if (!prg->cache_valid) {
             *found = false;
@@ -374,9 +375,9 @@ static struct ShaderProgram *gfx_scegu_probe_shader_cache(uint32_t shader_id, bo
     return NULL;
 }
 
-static struct ShaderProgram *gfx_scegu_lookup_shader(uint32_t shader_id) {
+static struct ShaderProgram* gfx_scegu_lookup_shader(uint32_t shader_id) {
     bool found;
-    struct ShaderProgram *prg = gfx_scegu_probe_shader_cache(shader_id, &found);
+    struct ShaderProgram* prg = gfx_scegu_probe_shader_cache(shader_id, &found);
 
     return found ? prg : NULL;
 }
@@ -410,20 +411,19 @@ static void* gfx_scegu_upload_vertices(const void* source, size_t bytes) {
 
 static uintptr_t sGeEdramCpuBase;
 
-static void *gfx_scegu_vram_cpu_addr(const void *vramBuffer) {
+static void* gfx_scegu_vram_cpu_addr(const void* vramBuffer) {
     if (sGeEdramCpuBase == 0) {
         /* First use is Allegrex initialization; the address never changes. */
         sGeEdramCpuBase = (uintptr_t)sceGeEdramGetAddr() | 0x40000000U;
     }
-    return (void *)(sGeEdramCpuBase + ((uintptr_t)vramBuffer & 0x00FFFFFFU));
+    return (void*)(sGeEdramCpuBase + ((uintptr_t)vramBuffer & 0x00FFFFFFU));
 }
 
-static bool gfx_scegu_read_depth(int32_t x, int32_t y, uint16_t *depth) {
+static bool gfx_scegu_read_depth(int32_t x, int32_t y, uint16_t* depth) {
     const float scale = (float)gfx_current_dimensions.height / 240.0f;
     const int32_t screenX = (int32_t)(((float)SCR_WIDTH * 0.5f) + ((x - 160) * scale));
-    const int32_t screenY =
-        (int32_t)((((float)SCR_HEIGHT - gfx_current_dimensions.height) * 0.5f) + (y * scale));
-    const volatile uint16_t *depthBuffer;
+    const int32_t screenY = (int32_t)((((float)SCR_HEIGHT - gfx_current_dimensions.height) * 0.5f) + (y * scale));
+    const volatile uint16_t* depthBuffer;
 
     if (sDepthBuffer == NULL || screenX < 0 || screenX >= SCR_WIDTH || screenY < 0 || screenY >= SCR_HEIGHT) {
         return false;
@@ -436,7 +436,7 @@ static bool gfx_scegu_read_depth(int32_t x, int32_t y, uint16_t *depth) {
     }
     /* With the Media Engine renderer the render driver owns the video worker;
      * read the latest depth as N64 code reads the Z-buffer, without a fence. */
-    depthBuffer = (const volatile uint16_t *)gfx_scegu_vram_cpu_addr(sDepthBuffer);
+    depthBuffer = (const volatile uint16_t*)gfx_scegu_vram_cpu_addr(sDepthBuffer);
     *depth = depthBuffer[(screenY * BUF_WIDTH) + screenX];
     return true;
 }
@@ -466,14 +466,14 @@ bool gfx_scegu_depth_test(int32_t x, int32_t y, float projectedZ) {
     return projectedDepth >= depth;
 }
 
-static void gfx_scegu_copy_framebuffer_from_vram(void *dst, const void *src) {
-    const void *srcAddr = gfx_scegu_vram_cpu_addr(src);
+static void gfx_scegu_copy_framebuffer_from_vram(void* dst, const void* src) {
+    const void* srcAddr = gfx_scegu_vram_cpu_addr(src);
 
     OotPsp_MemcpyVfpu(dst, srcAddr, FRAMEBUFFER_SIZE);
 }
 
-static void gfx_scegu_copy_framebuffer_to_vram(void *dst, const void *src) {
-    void *dstAddr = gfx_scegu_vram_cpu_addr(dst);
+static void gfx_scegu_copy_framebuffer_to_vram(void* dst, const void* src) {
+    void* dstAddr = gfx_scegu_vram_cpu_addr(dst);
 
     OotPsp_MemcpyVfpu(dstAddr, src, FRAMEBUFFER_SIZE);
     sceKernelDcacheWritebackRange(dstAddr, FRAMEBUFFER_SIZE);
@@ -484,16 +484,16 @@ static void gfx_scegu_apply_home_menu_2d_view(void) {
     sceGuViewport(2048, 2048, SCR_WIDTH, SCR_HEIGHT);
     sceGuScissor(0, 0, SCR_WIDTH, SCR_HEIGHT);
     sceGuEnable(GU_SCISSOR_TEST);
-    sceGuSetMatrix(GU_VIEW, (const ScePspFMatrix4 *)identity_matrix);
-    sceGuSetMatrix(GU_MODEL, (const ScePspFMatrix4 *)identity_matrix);
+    sceGuSetMatrix(GU_VIEW, (const ScePspFMatrix4*)identity_matrix);
+    sceGuSetMatrix(GU_MODEL, (const ScePspFMatrix4*)identity_matrix);
 }
 
 static uint16_t gfx_scegu_make_rgb565(unsigned int r, unsigned int g, unsigned int b) {
     return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
 }
 
-void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_t alpha,
-                             uint8_t envR, uint8_t envG, uint8_t envB);
+void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_t alpha, uint8_t envR, uint8_t envG,
+                             uint8_t envB);
 
 typedef struct GfxSceguVisMonoArgs {
     uint8_t primR, primG, primB, alpha, envR, envG, envB;
@@ -502,13 +502,12 @@ typedef struct GfxSceguVisMonoArgs {
 static void gfx_scegu_apply_vismono_service(void* data) {
     const GfxSceguVisMonoArgs* args = data;
 
-    gfx_scegu_apply_vismono(args->primR, args->primG, args->primB, args->alpha, args->envR, args->envG,
-                            args->envB);
+    gfx_scegu_apply_vismono(args->primR, args->primG, args->primB, args->alpha, args->envR, args->envG, args->envB);
 }
 
-void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_t alpha,
-                             uint8_t envR, uint8_t envG, uint8_t envB) {
-    void *framebuffer;
+void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_t alpha, uint8_t envR, uint8_t envG,
+                             uint8_t envB) {
+    void* framebuffer;
 
     if (alpha == 0) {
         return;
@@ -532,10 +531,10 @@ void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_
     framebuffer = gfx_scegu_vram_cpu_addr(sDrawBuffer);
 
     if (sColorPixelFormat == GU_PSM_8888) {
-        uint32_t *pixels = (uint32_t *)framebuffer;
+        uint32_t* pixels = (uint32_t*)framebuffer;
 
         for (int y = 0; y < SCR_HEIGHT; y++) {
-            uint32_t *row = pixels + (y * BUF_WIDTH);
+            uint32_t* row = pixels + (y * BUF_WIDTH);
 
             for (int x = 0; x < SCR_WIDTH; x++) {
                 const uint32_t pixel = row[x];
@@ -558,15 +557,15 @@ void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_
         return;
     }
 
-    uint16_t *pixels = (uint16_t *)framebuffer;
+    uint16_t* pixels = (uint16_t*)framebuffer;
 
-    if ((primR == 255) && (primG == 255) && (primB == 255) &&
-        (envR == 0) && (envG == 0) && (envB == 0) && (alpha == 255)) {
+    if ((primR == 255) && (primG == 255) && (primB == 255) && (envR == 0) && (envG == 0) && (envB == 0) &&
+        (alpha == 255)) {
         /* The Zelda flashback uses this full-strength grayscale case. Work in
          * the framebuffer's native component widths so the hot loop needs no
          * RGB888 conversion or alpha interpolation. */
         for (int y = 0; y < SCR_HEIGHT; y++) {
-            uint16_t *row = pixels + (y * BUF_WIDTH);
+            uint16_t* row = pixels + (y * BUF_WIDTH);
 
             for (int x = 0; x < SCR_WIDTH; x++) {
                 const uint16_t pixel = row[x];
@@ -584,7 +583,7 @@ void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_
     }
 
     for (int y = 0; y < SCR_HEIGHT; y++) {
-        uint16_t *row = pixels + (y * BUF_WIDTH);
+        uint16_t* row = pixels + (y * BUF_WIDTH);
 
         for (int x = 0; x < SCR_WIDTH; x++) {
             const uint16_t pixel = row[x];
@@ -606,7 +605,7 @@ void gfx_scegu_apply_vismono(uint8_t primR, uint8_t primG, uint8_t primB, uint8_
     gfx_scegu_start_list();
 }
 
-static void gfx_scegu_accum_rgb565(uint16_t color, unsigned int *r, unsigned int *g, unsigned int *b) {
+static void gfx_scegu_accum_rgb565(uint16_t color, unsigned int* r, unsigned int* g, unsigned int* b) {
     *r += ((color >> 11) & 0x1F) << 3;
     *g += ((color >> 5) & 0x3F) << 2;
     *b += (color & 0x1F) << 3;
@@ -622,7 +621,7 @@ static int gfx_scegu_clamp_int(int value, int min, int max) {
     return value;
 }
 
-static void gfx_scegu_blur_framebuffer(void *framebuffer) {
+static void gfx_scegu_blur_framebuffer(void* framebuffer) {
     static const int offsets[3] = { -3, 0, 3 };
     int x;
     int y;
@@ -632,8 +631,8 @@ static void gfx_scegu_blur_framebuffer(void *framebuffer) {
     OotPsp_MemcpyVfpu(sHomeMenuBgBlurScratch, framebuffer, FRAMEBUFFER_SIZE);
 
     if (sColorPixelFormat == GU_PSM_8888) {
-        uint32_t *pixels = (uint32_t *)framebuffer;
-        uint32_t *scratch = (uint32_t *)sHomeMenuBgBlurScratch;
+        uint32_t* pixels = (uint32_t*)framebuffer;
+        uint32_t* scratch = (uint32_t*)sHomeMenuBgBlurScratch;
 
         for (y = 0; y < SCR_HEIGHT; y++) {
             for (x = 0; x < SCR_WIDTH; x++) {
@@ -665,8 +664,8 @@ static void gfx_scegu_blur_framebuffer(void *framebuffer) {
         return;
     }
 
-    uint16_t *pixels = (uint16_t *)framebuffer;
-    uint16_t *scratch = (uint16_t *)sHomeMenuBgBlurScratch;
+    uint16_t* pixels = (uint16_t*)framebuffer;
+    uint16_t* scratch = (uint16_t*)sHomeMenuBgBlurScratch;
 
     for (y = 0; y < SCR_HEIGHT; y++) {
         for (x = 0; x < SCR_WIDTH; x++) {
@@ -718,7 +717,7 @@ static int gfx_scegu_home_menu_y(float y) {
 }
 
 static void gfx_scegu_draw_rect(int x, int y, int width, int height, unsigned int color) {
-    VertexColor *verts;
+    VertexColor* verts;
     int left;
     int top;
     int right;
@@ -729,7 +728,7 @@ static void gfx_scegu_draw_rect(int x, int y, int width, int height, unsigned in
     }
 
     gfx_scegu_reserve_list_memory(sizeof(VertexColor) * 2);
-    verts = (VertexColor *)sceGuGetMemory(sizeof(VertexColor) * 2);
+    verts = (VertexColor*)sceGuGetMemory(sizeof(VertexColor) * 2);
     if (verts == NULL) {
         return;
     }
@@ -761,7 +760,7 @@ static void gfx_scegu_draw_rect(int x, int y, int width, int height, unsigned in
     sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, verts);
 }
 
-static const unsigned char *gfx_scegu_get_fallback_glyph(char c) {
+static const unsigned char* gfx_scegu_get_fallback_glyph(char c) {
     static const unsigned char glyphA[7] = { 0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11 };
     static const unsigned char glyphB[7] = { 0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E };
     static const unsigned char glyphC[7] = { 0x0F, 0x10, 0x10, 0x10, 0x10, 0x10, 0x0F };
@@ -819,7 +818,7 @@ static const unsigned char *gfx_scegu_get_fallback_glyph(char c) {
     }
 }
 
-static int gfx_scegu_fallback_text_width(const char *text, int scale) {
+static int gfx_scegu_fallback_text_width(const char* text, int scale) {
     int width = 0;
 
     while (*text != '\0') {
@@ -834,12 +833,11 @@ static int gfx_scegu_fallback_text_width(const char *text, int scale) {
     return width;
 }
 
-static void gfx_scegu_draw_fallback_text_centered(int centerX, int y, const char *text, int scale,
-                                                  unsigned int color) {
+static void gfx_scegu_draw_fallback_text_centered(int centerX, int y, const char* text, int scale, unsigned int color) {
     int x = centerX - (gfx_scegu_fallback_text_width(text, scale) / 2);
 
     while (*text != '\0') {
-        const unsigned char *glyph = gfx_scegu_get_fallback_glyph(*text);
+        const unsigned char* glyph = gfx_scegu_get_fallback_glyph(*text);
         int row;
 
         for (row = 0; row < 7; row++) {
@@ -873,7 +871,7 @@ static bool gfx_scegu_ensure_home_menu_font(void) {
 }
 #endif
 
-static void gfx_scegu_draw_home_menu_text(int x, int y, const char *text, float size, unsigned int color,
+static void gfx_scegu_draw_home_menu_text(int x, int y, const char* text, float size, unsigned int color,
                                           unsigned int shadowColor, unsigned int options) {
 #if OOT_PSP_USE_INTRAFONT
     if (gfx_scegu_ensure_home_menu_font()) {
@@ -884,10 +882,9 @@ static void gfx_scegu_draw_home_menu_text(int x, int y, const char *text, float 
          * advance the stall address themselves. */
         gfx_psp_submit_publish_vertices();
         intraFontActivate(sHomeMenuFont);
-        intraFontSetStyle(sHomeMenuFont, size * scale, color, shadowColor, 0.0f,
-                          options | INTRAFONT_STRING_ASCII);
-        intraFontPrint(sHomeMenuFont, (float)gfx_scegu_home_menu_x((float)x),
-                       (float)gfx_scegu_home_menu_y((float)y), text);
+        intraFontSetStyle(sHomeMenuFont, size * scale, color, shadowColor, 0.0f, options | INTRAFONT_STRING_ASCII);
+        intraFontPrint(sHomeMenuFont, (float)gfx_scegu_home_menu_x((float)x), (float)gfx_scegu_home_menu_y((float)y),
+                       text);
         return;
     }
 #endif
@@ -916,13 +913,8 @@ static void gfx_scegu_prepare_home_menu_draw(void) {
 
 static void gfx_scegu_render_home_menu_main(int selectedIndex, uint8_t highlightRed, uint8_t highlightGreen,
                                             uint8_t highlightBlue) {
-    static const char *items[] = {
-        "Resume Game",
-        "Controller Mapping",
-        "Video Settings",
-        "Enhancements",
-        "About",
-        "Exit Game",
+    static const char* items[] = {
+        "Voltar ao Jogo", "Controle", "Vídeo", "Melhorias", "Sobre", "Sair do Jogo",
     };
     int i;
 
@@ -934,13 +926,11 @@ static void gfx_scegu_render_home_menu_main(int selectedIndex, uint8_t highlight
         unsigned int color = gfx_scegu_rgba(218, 224, 218, 255);
 
         if (selectedIndex == i) {
-            gfx_scegu_draw_rect(128, y - 21, 224, 27,
-                                gfx_scegu_rgba(highlightRed, highlightGreen, highlightBlue, 205));
+            gfx_scegu_draw_rect(128, y - 21, 224, 27, gfx_scegu_rgba(highlightRed, highlightGreen, highlightBlue, 205));
             color = gfx_scegu_rgba(255, 255, 245, 255);
         }
 
-        gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, y, items[i], 0.72f, color,
-                                      gfx_scegu_rgba(0, 0, 0, 180),
+        gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, y, items[i], 0.72f, color, gfx_scegu_rgba(0, 0, 0, 180),
                                       INTRAFONT_ALIGN_CENTER);
     }
 }
@@ -982,9 +972,8 @@ static void gfx_scegu_draw_home_menu_battery(int batteryPercent, bool batteryExi
     }
     gfx_scegu_draw_rect(x + width, y + 5, 3, 8, gfx_scegu_rgba(170, 190, 180, 230));
 
-    gfx_scegu_draw_home_menu_text(x + (width / 2), y + 14, percentText, 0.42f,
-                                  gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 210),
-                                  INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(x + (width / 2), y + 14, percentText, 0.42f, gfx_scegu_rgba(255, 255, 245, 255),
+                                  gfx_scegu_rgba(0, 0, 0, 210), INTRAFONT_ALIGN_CENTER);
 }
 
 #define HOME_MENU_ABOUT_QR_MODULE_COUNT 33
@@ -992,39 +981,17 @@ static void gfx_scegu_draw_home_menu_battery(int batteryPercent, bool batteryExi
 #define HOME_MENU_ABOUT_VISIBLE_LINES 6
 
 static const char* const sHomeMenuAboutQrModules[HOME_MENU_ABOUT_QR_MODULE_COUNT] = {
-    "111111101011001101010111001111111",
-    "100000100101010100101001101000001",
-    "101110101100100110100111001011101",
-    "101110101000010001111111001011101",
-    "101110100000111100111100101011101",
-    "100000101000010011010010101000001",
-    "111111101010101010101010101111111",
-    "000000001101001111000110100000000",
-    "010101111100111010101101111101101",
-    "110000001011100111001100111100011",
-    "110111111111010100111000001110101",
-    "000110001101111110101111101011000",
-    "011100101100001010101010011101010",
-    "100001001000111001101100000110111",
-    "111101101011010000110001111110110",
-    "100001010100111010101110101101010",
-    "010111110110101011100111101010010",
-    "110010010011100000000011100101010",
-    "011101101110100011000100100000111",
-    "110100010000111100111010111100011",
-    "101011101011000101111000110000000",
-    "000010010100110000010101100000111",
-    "110100101010101010010100111111001",
-    "011001000001101101111100101100011",
-    "101011101100000000101100111111011",
-    "000000001101011111111111100011001",
-    "111111101011110110000010101011110",
-    "100000101101111100111111100010011",
-    "101110100101100101111000111111000",
-    "101110101100101110110110101011010",
-    "101110100011111011111010110011001",
-    "100000101001010000011100101000000",
-    "111111100011001001011101110011010",
+    "111111101011001101010111001111111", "100000100101010100101001101000001", "101110101100100110100111001011101",
+    "101110101000010001111111001011101", "101110100000111100111100101011101", "100000101000010011010010101000001",
+    "111111101010101010101010101111111", "000000001101001111000110100000000", "010101111100111010101101111101101",
+    "110000001011100111001100111100011", "110111111111010100111000001110101", "000110001101111110101111101011000",
+    "011100101100001010101010011101010", "100001001000111001101100000110111", "111101101011010000110001111110110",
+    "100001010100111010101110101101010", "010111110110101011100111101010010", "110010010011100000000011100101010",
+    "011101101110100011000100100000111", "110100010000111100111010111100011", "101011101011000101111000110000000",
+    "000010010100110000010101100000111", "110100101010101010010100111111001", "011001000001101101111100101100011",
+    "101011101100000000101100111111011", "000000001101011111111111100011001", "111111101011110110000010101011110",
+    "100000101101111100111111100010011", "101110100101100101111000111111000", "101110101100101110110110101011010",
+    "101110100011111011111010110011001", "100000101001010000011100101000000", "111111100011001001011101110011010",
 };
 
 static const char* const sHomeMenuAboutLines[] = {
@@ -1066,9 +1033,8 @@ static void gfx_scegu_draw_home_menu_about_qr(int x, int y) {
         for (column = 0; column < HOME_MENU_ABOUT_QR_MODULE_COUNT; column++) {
             if (sHomeMenuAboutQrModules[row][column] == '1') {
                 gfx_scegu_draw_rect(x + (column * HOME_MENU_ABOUT_QR_MODULE_SIZE),
-                                    y + (row * HOME_MENU_ABOUT_QR_MODULE_SIZE),
-                                    HOME_MENU_ABOUT_QR_MODULE_SIZE, HOME_MENU_ABOUT_QR_MODULE_SIZE,
-                                    gfx_scegu_rgba(0, 0, 0, 255));
+                                    y + (row * HOME_MENU_ABOUT_QR_MODULE_SIZE), HOME_MENU_ABOUT_QR_MODULE_SIZE,
+                                    HOME_MENU_ABOUT_QR_MODULE_SIZE, gfx_scegu_rgba(0, 0, 0, 255));
             }
         }
     }
@@ -1091,13 +1057,13 @@ static void gfx_scegu_render_about(int scrollOffset) {
 
     gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(0, 0, 0, 112));
     gfx_scegu_draw_rect(20, 20, 440, 232, gfx_scegu_rgba(0, 0, 0, 154));
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 54, "About", 0.82f, titleColor, shadowColor,
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 54, "Sobre", 0.82f, titleColor, shadowColor,
                                   INTRAFONT_ALIGN_CENTER);
     gfx_scegu_draw_rect(282, 72, 1, 142, gfx_scegu_rgba(112, 132, 122, 180));
 
     for (line = 0; line < HOME_MENU_ABOUT_VISIBLE_LINES; line++) {
-        gfx_scegu_draw_home_menu_text(48, 96 + (line * 20), sHomeMenuAboutLines[scrollOffset + line], 0.48f,
-                                      bodyColor, shadowColor, INTRAFONT_ALIGN_LEFT);
+        gfx_scegu_draw_home_menu_text(48, 96 + (line * 20), sHomeMenuAboutLines[scrollOffset + line], 0.48f, bodyColor,
+                                      shadowColor, INTRAFONT_ALIGN_LEFT);
     }
 
     if (scrollOffset > 0) {
@@ -1108,19 +1074,17 @@ static void gfx_scegu_render_about(int scrollOffset) {
     }
 
     gfx_scegu_draw_home_menu_about_qr(306, 82);
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 232, "Up/Down scroll  Circle, Cross, or Start: Back", 0.42f,
-                                  hintColor, gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 232, "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar",
+                                  0.42f, hintColor, gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
 }
 
 void gfx_scegu_render_suspend_message(const char* message, const char* hint) {
     gfx_scegu_prepare_home_menu_draw();
     gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(7, 15, 13, 255));
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 118, message, 0.65f,
-                                  gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 180),
-                                  INTRAFONT_ALIGN_CENTER);
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 166, hint, 0.48f,
-                                  gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
-                                  INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 118, message, 0.65f, gfx_scegu_rgba(255, 255, 245, 255),
+                                  gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 166, hint, 0.48f, gfx_scegu_rgba(170, 190, 180, 255),
+                                  gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
 }
 
 void gfx_scegu_render_first_boot_progress(uint32_t progressPermille, const char* statusMessage, bool error) {
@@ -1146,12 +1110,11 @@ void gfx_scegu_render_first_boot_progress(uint32_t progressPermille, const char*
     gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(7, 15, 13, 255));
     gfx_scegu_draw_rect(34, 36, 412, 200, gfx_scegu_rgba(0, 0, 0, 154));
 
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 78,
-                                  error ? "Asset Setup Failed" : "Preparing Game Data",
-                                  0.84f, gfx_scegu_rgba(255, 255, 245, 255),
-                                  gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(
+        HOME_MENU_WIDTH / 2, 78, error ? "Falha ao preparar Assets" : "Preparando dados do jogo", 0.84f,
+        gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
     gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 118,
-                                  (statusMessage != NULL) ? statusMessage : "Starting asset setup", 0.60f,
+                                  (statusMessage != NULL) ? statusMessage : "Iniciando preparação de Assets", 0.60f,
                                   statusColor, gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
 
     gfx_scegu_draw_rect(barX - 4, barY - 4, barWidth + 8, barHeight + 8, gfx_scegu_rgba(0, 0, 0, 180));
@@ -1162,17 +1125,16 @@ void gfx_scegu_render_first_boot_progress(uint32_t progressPermille, const char*
     }
 
     snprintf(percentText, sizeof(percentText), "%lu%%", (unsigned long)(progressPermille / 10));
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 194, percentText, 0.58f,
-                                  gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 180),
-                                  INTRAFONT_ALIGN_CENTER);
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 222,
-                                  error ? "Check the ROM and restart" : "First launch only - do not power off",
-                                  0.48f, gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
-                                  INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 194, percentText, 0.58f, gfx_scegu_rgba(255, 255, 245, 255),
+                                  gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(
+        HOME_MENU_WIDTH / 2, 222,
+        error ? "Verifique a ROM e reinicie" : "Apenas no primeiro inicio - Não desligue o aparelho", 0.48f,
+        gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
 }
 
 static void gfx_scegu_render_controller_mapping(int selectedIndex, const char* statusMessage, uint8_t highlightRed,
-                                                 uint8_t highlightGreen, uint8_t highlightBlue) {
+                                                uint8_t highlightGreen, uint8_t highlightBlue) {
     char line[80];
     char value[96];
     int bindingCount = OotPspControls_GetBindingCount();
@@ -1198,9 +1160,8 @@ static void gfx_scegu_render_controller_mapping(int selectedIndex, const char* s
 
     gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(0, 0, 0, 112));
     gfx_scegu_draw_rect(34, 20, 412, 232, gfx_scegu_rgba(0, 0, 0, 154));
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 50, "Controller Mapping", 0.82f,
-                                  gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 180),
-                                  INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 50, "Controle", 0.82f, gfx_scegu_rgba(255, 255, 245, 255),
+                                  gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
 
 #if OOT_PSP_USE_INTRAFONT
     if (gfx_scegu_ensure_home_menu_font()) {
@@ -1221,16 +1182,16 @@ static void gfx_scegu_render_controller_mapping(int selectedIndex, const char* s
                 OotPspControls_GetBindingValueText(row, value, sizeof(value));
                 snprintf(line, sizeof(line), "%s: %.32s", OotPspControls_GetBindingName(row), value);
             } else if (row == deadzoneRow) {
-                snprintf(line, sizeof(line), "Deadzone: %d", OotPspControls_GetDeadzone());
+                snprintf(line, sizeof(line), "Zona morta: %d", OotPspControls_GetDeadzone());
             } else if (row == n64StickScalingRow) {
-                snprintf(line, sizeof(line), "N64 Stick Scaling: %s",
-                         OotPspControls_IsN64StickScalingEnabled() ? "On" : "Off");
+                snprintf(line, sizeof(line), "Ajuste Analógico N64: %s",
+                         OotPspControls_IsN64StickScalingEnabled() ? "Ativado" : "Desativado");
             } else if (row == saveRow) {
-                snprintf(line, sizeof(line), "Save controls.ini");
+                snprintf(line, sizeof(line), "Salvar controls.ini");
             } else if (row == resetRow) {
-                snprintf(line, sizeof(line), "Reset defaults");
+                snprintf(line, sizeof(line), "Resetar padrão");
             } else {
-                snprintf(line, sizeof(line), "Back");
+                snprintf(line, sizeof(line), "Voltar");
             }
 
             gfx_scegu_draw_home_menu_text(70, y, line, 0.68f, color, gfx_scegu_rgba(0, 0, 0, 180),
@@ -1251,31 +1212,27 @@ static void gfx_scegu_render_controller_mapping(int selectedIndex, const char* s
                                           gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
                                           INTRAFONT_ALIGN_CENTER);
         } else {
-            gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 242,
-                                          "Left/Right change  Cross select  Circle back", 0.48f,
-                                          gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
-                                          INTRAFONT_ALIGN_CENTER);
+            gfx_scegu_draw_home_menu_text(
+                HOME_MENU_WIDTH / 2, 242, "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar", 0.48f,
+                gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
         }
         return;
     }
 #endif
 
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 116, "Controller Mapping", 4,
-                                          gfx_scegu_rgba(255, 255, 245, 255));
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 158, "Back", 4,
-                                          gfx_scegu_rgba(218, 224, 218, 255));
+    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 116, "Controle", 4, gfx_scegu_rgba(255, 255, 245, 255));
+    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 158, "Voltar", 4, gfx_scegu_rgba(218, 224, 218, 255));
 }
 
 static void gfx_scegu_render_video_settings(int selectedIndex, const char* statusMessage, uint8_t highlightRed,
-                                             uint8_t highlightGreen, uint8_t highlightBlue) {
+                                            uint8_t highlightGreen, uint8_t highlightBlue) {
     char line[80];
     int row;
 
     gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(0, 0, 0, 112));
     gfx_scegu_draw_rect(34, 20, 412, 232, gfx_scegu_rgba(0, 0, 0, 154));
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 48, "Video Settings", 0.82f,
-                                  gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 180),
-                                  INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 48, "Vídeo", 0.82f, gfx_scegu_rgba(255, 255, 245, 255),
+                                  gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
 
 #if OOT_PSP_USE_INTRAFONT
     if (gfx_scegu_ensure_home_menu_font()) {
@@ -1291,31 +1248,31 @@ static void gfx_scegu_render_video_settings(int selectedIndex, const char* statu
 
             switch (row) {
                 case 0:
-                    snprintf(line, sizeof(line), "Output: %s", OotPspVideo_GetOutputName());
+                    snprintf(line, sizeof(line), "Saída: %s", OotPspVideo_GetOutputName());
                     break;
                 case 1:
-                    snprintf(line, sizeof(line), "Resolution: %s", OotPspVideo_GetResolutionName());
+                    snprintf(line, sizeof(line), "Resolução: %s", OotPspVideo_GetResolutionName());
                     break;
                 case 2:
-                    snprintf(line, sizeof(line), "Aspect Ratio: %s", OotPspVideo_GetAspectName());
+                    snprintf(line, sizeof(line), "Proporção: %s", OotPspVideo_GetAspectName());
                     break;
                 case 3:
-                    snprintf(line, sizeof(line), "VSync: %s", OotPspVideo_IsVSyncEnabled() ? "On" : "Off");
+                    snprintf(line, sizeof(line), "VSync: %s", OotPspVideo_IsVSyncEnabled() ? "Ativado" : "Desativado");
                     break;
                 case 4:
-                    snprintf(line, sizeof(line), "Frame Rate: %d FPS", OotPspVideo_GetFrameRate());
+                    snprintf(line, sizeof(line), "Taxa de Quadros: %d FPS", OotPspVideo_GetFrameRate());
                     break;
                 case 5:
-                    snprintf(line, sizeof(line), "Apply video mode");
+                    snprintf(line, sizeof(line), "Aplicar modo de vídeo");
                     break;
                 case 6:
-                    snprintf(line, sizeof(line), "Save video.ini");
+                    snprintf(line, sizeof(line), "Salvar video.ini");
                     break;
                 case 7:
-                    snprintf(line, sizeof(line), "Reset defaults");
+                    snprintf(line, sizeof(line), "Resetar padrão");
                     break;
                 default:
-                    snprintf(line, sizeof(line), "Back");
+                    snprintf(line, sizeof(line), "Voltar");
                     break;
             }
 
@@ -1328,23 +1285,20 @@ static void gfx_scegu_render_video_settings(int selectedIndex, const char* statu
                                           gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
                                           INTRAFONT_ALIGN_CENTER);
         } else if (!OotPspVideo_IsTvAvailable()) {
-            gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 242, "TV output requires a Slim and video cable",
-                                          0.48f, gfx_scegu_rgba(170, 190, 180, 255),
-                                          gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
-        } else {
-            gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 242,
-                                          "Left/Right change  Cross select  Circle back", 0.48f,
-                                          gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
+            gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 242, "A saída de TV requer um Slim e cabo de vídeo",
+                                          0.48f, gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
                                           INTRAFONT_ALIGN_CENTER);
+        } else {
+            gfx_scegu_draw_home_menu_text(
+                HOME_MENU_WIDTH / 2, 242, "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar", 0.48f,
+                gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160), INTRAFONT_ALIGN_CENTER);
         }
         return;
     }
 #endif
 
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 116, "Video Settings", 4,
-                                          gfx_scegu_rgba(255, 255, 245, 255));
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 158, "Back", 4,
-                                          gfx_scegu_rgba(218, 224, 218, 255));
+    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 116, "Vídeo", 4, gfx_scegu_rgba(255, 255, 245, 255));
+    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 158, "Voltar", 4, gfx_scegu_rgba(218, 224, 218, 255));
 }
 
 static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusMessage, uint8_t highlightRed,
@@ -1354,9 +1308,8 @@ static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusM
 
     gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(0, 0, 0, 112));
     gfx_scegu_draw_rect(34, 14, 412, 248, gfx_scegu_rgba(0, 0, 0, 154));
-    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 38, "Enhancements", 0.82f,
-                                  gfx_scegu_rgba(255, 255, 245, 255), gfx_scegu_rgba(0, 0, 0, 180),
-                                  INTRAFONT_ALIGN_CENTER);
+    gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 38, "Melhorias", 0.82f, gfx_scegu_rgba(255, 255, 245, 255),
+                                  gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
 
 #if OOT_PSP_USE_INTRAFONT
     if (gfx_scegu_ensure_home_menu_font()) {
@@ -1374,33 +1327,30 @@ static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusM
                 snprintf(line, sizeof(line), "%s: %s", OotPspEnhancements_GetName((OotPspEnhancement)row),
                          OotPspEnhancements_IsEnabled((OotPspEnhancement)row) ? "On" : "Off");
             } else if (row == OOT_PSP_ENH_COUNT) {
-                snprintf(line, sizeof(line), "HUD size: %d%%", (int)OotPspEnhancements_GetHudScalePercent());
+                snprintf(line, sizeof(line), "HUD Tamanho: %d%%", (int)OotPspEnhancements_GetHudScalePercent());
             } else if (row == OOT_PSP_ENH_COUNT + 1) {
-                snprintf(line, sizeof(line), "Save enhancements.ini");
+                snprintf(line, sizeof(line), "Salvar enhancements.ini");
             } else if (row == OOT_PSP_ENH_COUNT + 2) {
-                snprintf(line, sizeof(line), "Reset defaults");
+                snprintf(line, sizeof(line), "Resetar padrão");
             } else {
-                snprintf(line, sizeof(line), "Back");
+                snprintf(line, sizeof(line), "Voltar");
             }
 
-            gfx_scegu_draw_home_menu_text(70, y, line, 0.6f, color, gfx_scegu_rgba(0, 0, 0, 180),
-                                          INTRAFONT_ALIGN_LEFT);
+            gfx_scegu_draw_home_menu_text(70, y, line, 0.6f, color, gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_LEFT);
         }
 
         gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 254,
                                       ((statusMessage != NULL) && (statusMessage[0] != '\0'))
                                           ? statusMessage
-                                          : "Left/Right change  Cross select  Circle back",
+                                          : "D-Pad Cima/Baixo: Mover | Bola, Cruz, ou Start: Voltar",
                                       0.48f, gfx_scegu_rgba(170, 190, 180, 255), gfx_scegu_rgba(0, 0, 0, 160),
                                       INTRAFONT_ALIGN_CENTER);
         return;
     }
 #endif
 
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 116, "Enhancements", 4,
-                                          gfx_scegu_rgba(255, 255, 245, 255));
-    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 158, "Back", 4,
-                                          gfx_scegu_rgba(218, 224, 218, 255));
+    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 116, "Melhorias", 4, gfx_scegu_rgba(255, 255, 245, 255));
+    gfx_scegu_draw_fallback_text_centered(HOME_MENU_WIDTH / 2, 158, "Voltar", 4, gfx_scegu_rgba(218, 224, 218, 255));
 }
 
 static inline uint32_t get_shader_remap(uint32_t id) {
@@ -1427,7 +1377,7 @@ static inline bool is_shader_enabled(uint32_t id) {
     }
 }
 
-static struct ShaderProgram *get_shader_from_id(uint32_t id) {
+static struct ShaderProgram* get_shader_from_id(uint32_t id) {
     return gfx_scegu_lookup_shader(id);
 }
 
@@ -1435,15 +1385,15 @@ static bool gfx_scegu_z_is_from_0_to_1(void) {
     return true;
 }
 
-static inline int texenv_set_color(UNUSED struct ShaderProgram *prg) {
+static inline int texenv_set_color(UNUSED struct ShaderProgram* prg) {
     return GU_TFX_MODULATE;
 }
 
-static inline int texenv_set_texture(UNUSED struct ShaderProgram *prg) {
+static inline int texenv_set_texture(UNUSED struct ShaderProgram* prg) {
     return GU_TFX_MODULATE;
 }
 
-static inline int texenv_set_texture_color(struct ShaderProgram *prg) {
+static inline int texenv_set_texture_color(struct ShaderProgram* prg) {
     int mode;
 
     if (prg->cc.opt_texture_add) {
@@ -1472,12 +1422,12 @@ static inline int texenv_set_texture_color(struct ShaderProgram *prg) {
     return mode;
 }
 
-static inline int texenv_set_texture_texture(UNUSED struct ShaderProgram *prg) {
+static inline int texenv_set_texture_texture(UNUSED struct ShaderProgram* prg) {
     /*@Note: hack shader 0x1A00A6F for Bowser/Peach Paintings (still broken, but just fixed on peach)*/
     return GU_TFX_DECAL;
 }
 
-static bool gfx_scegu_shader_uses_texture_alpha(const struct ShaderProgram *prg) {
+static bool gfx_scegu_shader_uses_texture_alpha(const struct ShaderProgram* prg) {
     if (!prg->cc.opt_alpha) {
         return false;
     }
@@ -1494,7 +1444,7 @@ static bool gfx_scegu_shader_uses_texture_alpha(const struct ShaderProgram *prg)
     return false;
 }
 
-static void gfx_scegu_apply_shader(struct ShaderProgram *prg) {
+static void gfx_scegu_apply_shader(struct ShaderProgram* prg) {
     int mode;
     const bool use_texture = prg != NULL && (prg->texture_used[0] || prg->texture_used[1]);
 
@@ -1582,7 +1532,7 @@ static void gfx_scegu_apply_shader(struct ShaderProgram *prg) {
     sAppliedShader = prg;
 }
 
-static void gfx_scegu_unload_shader(struct ShaderProgram *old_prg) {
+static void gfx_scegu_unload_shader(struct ShaderProgram* old_prg) {
     if (cur_shader && (cur_shader == old_prg || !old_prg)) {
         cur_shader->enabled = false;
         cur_shader = NULL;
@@ -1590,22 +1540,22 @@ static void gfx_scegu_unload_shader(struct ShaderProgram *old_prg) {
     }
 }
 
-static void gfx_scegu_load_shader(struct ShaderProgram *new_prg) {
+static void gfx_scegu_load_shader(struct ShaderProgram* new_prg) {
     cur_shader = new_prg;
     gfx_scegu_apply_shader(cur_shader);
 }
 
-static struct ShaderProgram *gfx_scegu_create_and_load_new_shader(uint32_t shader_id) {
+static struct ShaderProgram* gfx_scegu_create_and_load_new_shader(uint32_t shader_id) {
     struct CCFeatures ccf;
     bool found;
-    struct ShaderProgram *prg = gfx_scegu_probe_shader_cache(shader_id, &found);
+    struct ShaderProgram* prg = gfx_scegu_probe_shader_cache(shader_id, &found);
 
     if (found) {
         gfx_scegu_load_shader(prg);
         return prg;
     }
     if ((prg == NULL) || (shader_program_cache_count >= SHADER_PROGRAM_CACHE_CAPACITY)) {
-        static const char message[] = "Shader program cache exhausted!\n";
+        static const char message[] = "Cache de shaders esgotado!\n";
 
         if (!OotPspMeRender_OnMe()) {
             sceIoWrite(1, message, sizeof(message) - 1);
@@ -1641,7 +1591,7 @@ static struct ShaderProgram *gfx_scegu_create_and_load_new_shader(uint32_t shade
     return prg;
 }
 
-static void gfx_scegu_shader_get_info(struct ShaderProgram *prg, uint8_t *num_inputs, bool used_textures[2]) {
+static void gfx_scegu_shader_get_info(struct ShaderProgram* prg, uint8_t* num_inputs, bool used_textures[2]) {
     *num_inputs = prg->num_inputs;
     used_textures[0] = prg->texture_used[0];
     used_textures[1] = prg->texture_used[1];
@@ -1722,9 +1672,10 @@ static void gfx_scegu_select_texture(int tile, uint32_t texture_id) {
 
 /* Used for rescaling textures into power-of-two dimensions (256 KiB at 32 bpp). */
 static unsigned int __attribute__((aligned(16))) scaled[256 * 256];
-static void gfx_scegu_resample_32bit(const unsigned int *in, int inwidth, int inheight, unsigned int *out, int outwidth, int outheight) {
+static void gfx_scegu_resample_32bit(const unsigned int* in, int inwidth, int inheight, unsigned int* out, int outwidth,
+                                     int outheight) {
     int i, j;
-    const unsigned int *inrow;
+    const unsigned int* inrow;
     unsigned int frac, fracstep;
 
     fracstep = inwidth * 0x10000 / outwidth;
@@ -1744,9 +1695,10 @@ static void gfx_scegu_resample_32bit(const unsigned int *in, int inwidth, int in
     }
 }
 
-static void gfx_scegu_resample_16bit(const unsigned short *in, int inwidth, int inheight, unsigned short *out, int outwidth, int outheight) {
+static void gfx_scegu_resample_16bit(const unsigned short* in, int inwidth, int inheight, unsigned short* out,
+                                     int outwidth, int outheight) {
     int i, j;
-    const unsigned short *inrow;
+    const unsigned short* inrow;
     unsigned int frac, fracstep;
 
     fracstep = inwidth * 0x10000 / outwidth;
@@ -1766,9 +1718,10 @@ static void gfx_scegu_resample_16bit(const unsigned short *in, int inwidth, int 
     }
 }
 
-static void gfx_scegu_resample_8bit(const unsigned char *in, int inwidth, int inheight, unsigned char *out, int outwidth, int outheight) {
+static void gfx_scegu_resample_8bit(const unsigned char* in, int inwidth, int inheight, unsigned char* out,
+                                    int outwidth, int outheight) {
     int i, j;
-    const unsigned char *inrow;
+    const unsigned char* inrow;
     unsigned int frac, fracstep;
 
     fracstep = inwidth * 0x10000 / outwidth;
@@ -1788,22 +1741,25 @@ static void gfx_scegu_resample_8bit(const unsigned char *in, int inwidth, int in
     }
 }
 
-static void gfx_scegu_upload_texture(const uint8_t *rgba32_buf, int width, int height, unsigned int type) {
+static void gfx_scegu_upload_texture(const uint8_t* rgba32_buf, int width, int height, unsigned int type) {
     if (ispow2(width) && ispow2(height)) {
-        texman_upload_swizzle(width, height, type, (void *) rgba32_buf);
+        texman_upload_swizzle(width, height, type, (void*)rgba32_buf);
     } else {
         int scaled_width = nextpow2(width);
         int scaled_height = nextpow2(height);
 
         if (type == GU_PSM_8888) {
-            gfx_scegu_resample_32bit((const unsigned int *) rgba32_buf, width, height, (void *) scaled, scaled_width, scaled_height);
-            texman_upload_swizzle(scaled_width, scaled_height, type, (void *) scaled);
+            gfx_scegu_resample_32bit((const unsigned int*)rgba32_buf, width, height, (void*)scaled, scaled_width,
+                                     scaled_height);
+            texman_upload_swizzle(scaled_width, scaled_height, type, (void*)scaled);
         } else if ((type == GU_PSM_5551) || (type == GU_PSM_4444)) {
-            gfx_scegu_resample_16bit((const unsigned short *) rgba32_buf, width, height, (void *) scaled, scaled_width, scaled_height);
-            texman_upload_swizzle(scaled_width, scaled_height, type, (void *) scaled);
+            gfx_scegu_resample_16bit((const unsigned short*)rgba32_buf, width, height, (void*)scaled, scaled_width,
+                                     scaled_height);
+            texman_upload_swizzle(scaled_width, scaled_height, type, (void*)scaled);
         } else {
-            gfx_scegu_resample_8bit((const unsigned char *) rgba32_buf, width, height, (void *) scaled, scaled_width, scaled_height);
-            texman_upload_swizzle(scaled_width, scaled_height, type, (void *) scaled);
+            gfx_scegu_resample_8bit((const unsigned char*)rgba32_buf, width, height, (void*)scaled, scaled_width,
+                                    scaled_height);
+            texman_upload_swizzle(scaled_width, scaled_height, type, (void*)scaled);
         }
     }
 }
@@ -1925,17 +1881,17 @@ void gfx_scegu_set_lighting(const struct GfxPspLighting* lighting) {
             const struct GfxPspDirectionalLight* applied = &sAppliedLighting.lights[i];
             const bool newLight = !sAppliedLightingValid || i >= sAppliedLighting.count;
             if (newLight || memcmp(applied->direction, light->direction, sizeof(light->direction)) != 0) {
-                const ScePspFVector3 direction = {
-                    light->direction[0], light->direction[1], light->direction[2]
-                };
+                const ScePspFVector3 direction = { light->direction[0], light->direction[1], light->direction[2] };
                 sceGuLight(i, GU_DIRECTIONAL, GU_AMBIENT_AND_DIFFUSE, &direction);
             }
             if (newLight) {
                 sceGuLightColor(i, GU_AMBIENT, 0);
                 sceGuLightColor(i, GU_SPECULAR, 0);
             }
-            if (newLight || applied->color != light->color) sceGuLightColor(i, GU_DIFFUSE, light->color);
-            if (newLight) sceGuEnable(GU_LIGHT0 + i);
+            if (newLight || applied->color != light->color)
+                sceGuLightColor(i, GU_DIFFUSE, light->color);
+            if (newLight)
+                sceGuEnable(GU_LIGHT0 + i);
         } else if (!sAppliedLightingValid || i < sAppliedLighting.count) {
             sceGuDisable(GU_LIGHT0 + i);
         }
@@ -1949,17 +1905,18 @@ static void gfx_scegu_draw_triangles(float buf_vbo[], UNUSED size_t buf_vbo_len,
         gfx_scegu_apply_shader(get_shader_from_id(get_shader_remap(cur_shader->shader_id)));
     }
 
-    void *buf = gfx_scegu_upload_vertices(buf_vbo, sizeof(Vertex) * 3 * buf_vbo_num_tris);
-    sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF |
-                   GU_VERTEX_32BITF | GU_TRANSFORM_3D, 3 * buf_vbo_num_tris, 0, buf);
+    void* buf = gfx_scegu_upload_vertices(buf_vbo, sizeof(Vertex) * 3 * buf_vbo_num_tris);
+    sceGuDrawArray(GU_TRIANGLES,
+                   GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+                   3 * buf_vbo_num_tris, 0, buf);
 }
 
 /* 3D batches are emitted straight into the cached vertex arena instead of a
  * static staging buffer that was then copied (~280 KB per frame in a busy
  * scene). The renderer reserves a maximum-size batch, writes vertices in
  * place, and commits the used size when the batch is drawn. */
-void *gfx_scegu_reserve_batch_vertices(size_t maxBytes) {
-    void *vertices = gfx_psp_submit_reserve_vertices(maxBytes);
+void* gfx_scegu_reserve_batch_vertices(size_t maxBytes) {
+    void* vertices = gfx_psp_submit_reserve_vertices(maxBytes);
 
     if (vertices == NULL) {
         /* No allocation can be recycled while an older PRIM still reads it. */
@@ -1972,18 +1929,19 @@ void *gfx_scegu_reserve_batch_vertices(size_t maxBytes) {
     return vertices;
 }
 
-static void gfx_scegu_draw_arena_triangles(const void *vertices, size_t numTris) {
+static void gfx_scegu_draw_arena_triangles(const void* vertices, size_t numTris) {
     if (!is_shader_enabled(cur_shader->shader_id)) {
         gfx_scegu_apply_shader(get_shader_from_id(get_shader_remap(cur_shader->shader_id)));
     }
-    sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF |
-                   GU_VERTEX_32BITF | GU_TRANSFORM_3D, 3 * numTris, 0, vertices);
+    sceGuDrawArray(GU_TRIANGLES,
+                   GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+                   3 * numTris, 0, vertices);
 }
 
 /* Draw the open reservation. Command-list space is secured first: a list
  * rollover resets the arena, which keeps an open reservation but would
  * reclaim a committed one before its draw is queued. */
-void gfx_scegu_draw_batch_triangles(const void *vertices, size_t bytes, size_t numTris) {
+void gfx_scegu_draw_batch_triangles(const void* vertices, size_t bytes, size_t numTris) {
     gfx_scegu_reserve_list_memory(0);
     gfx_psp_submit_commit_vertices(bytes);
     gfx_scegu_draw_arena_triangles(vertices, numTris);
@@ -1991,8 +1949,8 @@ void gfx_scegu_draw_batch_triangles(const void *vertices, size_t bytes, size_t n
 
 /* A separate arena copy of a queued batch, for passes that change UVs or
  * alpha. The caller edits the copy, then draws it with the function below. */
-void *gfx_scegu_copy_batch_vertices(const void *vertices, size_t bytes) {
-    void *copy;
+void* gfx_scegu_copy_batch_vertices(const void* vertices, size_t bytes) {
+    void* copy;
 
     gfx_scegu_reserve_list_memory(0);
     copy = gfx_psp_submit_alloc_vertices(bytes);
@@ -2005,8 +1963,7 @@ void *gfx_scegu_copy_batch_vertices(const void *vertices, size_t bytes) {
     }
     /* A rollover above resets the arena while the source batch is still
      * being read, so the copy may now start inside it. */
-    if (((const char *)copy < (const char *)vertices + bytes) &&
-        ((const char *)vertices < (const char *)copy + bytes)) {
+    if (((const char*)copy < (const char*)vertices + bytes) && ((const char*)vertices < (const char*)copy + bytes)) {
         memmove(copy, vertices, bytes);
     } else {
         OotPsp_MemcpyVfpu(copy, vertices, bytes);
@@ -2014,13 +1971,13 @@ void *gfx_scegu_copy_batch_vertices(const void *vertices, size_t bytes) {
     return copy;
 }
 
-void gfx_scegu_draw_copied_triangles(const void *vertices, size_t numTris) {
+void gfx_scegu_draw_copied_triangles(const void* vertices, size_t numTris) {
     gfx_scegu_draw_arena_triangles(vertices, numTris);
 }
 
 /* Retained buffers stay pinned until the next frame joins the video worker. */
-void gfx_scegu_draw_native_mesh(const void* vertices, const uint16_t* indices,
-                               unsigned int count, const float model[4][4], uint32_t cull) {
+void gfx_scegu_draw_native_mesh(const void* vertices, const uint16_t* indices, unsigned int count,
+                                const float model[4][4], uint32_t cull) {
     if (!is_shader_enabled(cur_shader->shader_id)) {
         gfx_scegu_apply_shader(get_shader_from_id(get_shader_remap(cur_shader->shader_id)));
     }
@@ -2033,8 +1990,10 @@ void gfx_scegu_draw_native_mesh(const void* vertices, const uint16_t* indices,
         sceGuEnable(GU_CULL_FACE);
     }
     sceGuSetMatrix(GU_MODEL, (const ScePspFMatrix4*)model);
-    sceGuDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF |
-                   GU_INDEX_16BIT | GU_TRANSFORM_3D, count, indices, vertices);
+    sceGuDrawArray(GU_TRIANGLES,
+                   GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_INDEX_16BIT |
+                       GU_TRANSFORM_3D,
+                   count, indices, vertices);
     sceGuSetMatrix(GU_MODEL, (const ScePspFMatrix4*)identity_matrix);
     if (cull) {
         sceGuDisable(GU_CULL_FACE);
@@ -2042,22 +2001,21 @@ void gfx_scegu_draw_native_mesh(const void* vertices, const uint16_t* indices,
     }
 }
 
-static void gfx_scegu_draw_fog_triangles(float buf_vbo[], size_t buf_vbo_len,
-                                         size_t buf_vbo_num_tris, bool useTextureAlpha,
-                                         bool restoreShaderState) {
-    struct ShaderProgram *restoreShader = sAppliedShader;
+static void gfx_scegu_draw_fog_triangles(float buf_vbo[], size_t buf_vbo_len, size_t buf_vbo_num_tris,
+                                         bool useTextureAlpha, bool restoreShaderState) {
+    struct ShaderProgram* restoreShader = sAppliedShader;
     const size_t vertexCount = 3 * buf_vbo_num_tris;
-    const int vertexFormat = (useTextureAlpha ? GU_TEXTURE_32BITF : 0) |
-                             GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
+    const int vertexFormat =
+        (useTextureAlpha ? GU_TEXTURE_32BITF : 0) | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
 
-    void *buf = gfx_scegu_upload_vertices(buf_vbo, buf_vbo_len);
+    void* buf = gfx_scegu_upload_vertices(buf_vbo, buf_vbo_len);
 
     gfx_scegu_set_lighting(NULL);
 
     /* N64 fog is an RDP blend after texture/color combining. Re-draw the same
      * geometry as fog RGB with the VFPU-computed shade alpha. */
     if (useTextureAlpha) {
-        const unsigned int fogRgb = ((const FogVertex *)buf_vbo)->color & 0x00ffffff;
+        const unsigned int fogRgb = ((const FogVertex*)buf_vbo)->color & 0x00ffffff;
 
         /* With vertex RGB and the texture-environment RGB both set to fog,
          * GU_TFX_BLEND leaves RGB constant while multiplying alpha by texel alpha. */
@@ -2099,7 +2057,7 @@ static void gfx_scegu_draw_fog_triangles(float buf_vbo[], size_t buf_vbo_len,
 }
 
 void gfx_scegu_draw_triangles_2d(float buf_vbo[], UNUSED size_t buf_vbo_len, UNUSED size_t buf_vbo_num_tris) {
-    VertexColor *quad;
+    VertexColor* quad;
     int originX;
     int originY;
 
@@ -2124,13 +2082,13 @@ void gfx_scegu_draw_triangles_2d(float buf_vbo[], UNUSED size_t buf_vbo_len, UNU
     sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, quad);
 }
 
-static void gfx_scegu_set_mode_geometry(const OotPspVideoMode *mode) {
+static void gfx_scegu_set_mode_geometry(const OotPspVideoMode* mode) {
     sBufferWidth = mode->bufferWidth;
     sScreenWidth = mode->displayWidth;
     sScreenHeight = mode->displayHeight;
 }
 
-static bool gfx_scegu_mode_is_interlaced(const OotPspVideoMode *mode) {
+static bool gfx_scegu_mode_is_interlaced(const OotPspVideoMode* mode) {
     /* Native 320x240 asks the DVE to present that framebuffer directly.  It
      * uses the interlaced TV route, but does not need the 720x503 field-layout
      * conversion used by a full 480i framebuffer. */
@@ -2147,8 +2105,8 @@ static void gfx_scegu_reset_framebuffers(void) {
     staticOffset = 0;
     sColorBufferCount = (BUF_WIDTH == TV_BUFFER_WIDTH) ? 2 : 3;
     for (i = 0; i < sColorBufferCount; i++) {
-        sColorBuffers[i] = getStaticVramBuffer(BUF_WIDTH,
-            sInterlacedOutput && i == 1 ? TV_INTERLACED_BUFFER_HEIGHT : SCR_HEIGHT, sColorPixelFormat);
+        sColorBuffers[i] = getStaticVramBuffer(
+            BUF_WIDTH, sInterlacedOutput && i == 1 ? TV_INTERLACED_BUFFER_HEIGHT : SCR_HEIGHT, sColorPixelFormat);
     }
     sPrimaryBuffer = sColorBuffers[0];
     sSecondaryBuffer = sColorBuffers[1];
@@ -2160,7 +2118,7 @@ static void gfx_scegu_reset_framebuffers(void) {
     sPendingBuffer = NULL;
 }
 
-static void gfx_scegu_log_display_mode(const OotPspVideoMode *requestedMode, int result) {
+static void gfx_scegu_log_display_mode(const OotPspVideoMode* requestedMode, int result) {
     int activeMode = -1;
     int activeWidth = -1;
     int activeHeight = -1;
@@ -2168,12 +2126,11 @@ static void gfx_scegu_log_display_mode(const OotPspVideoMode *requestedMode, int
 
     printf("oot-psp video set result=%d requested=%X/%dx%d active_result=%d active=%X/%dx%d "
            "buffer=%dx%d interlaced=%d crt240p=%d\n",
-           result, requestedMode->dveMode, requestedMode->dveWidth, requestedMode->dveHeight, getModeResult,
-           activeMode, activeWidth, activeHeight, BUF_WIDTH, SCR_HEIGHT, sInterlacedOutput ? 1 : 0,
-           sCrt240pOutput ? 1 : 0);
+           result, requestedMode->dveMode, requestedMode->dveWidth, requestedMode->dveHeight, getModeResult, activeMode,
+           activeWidth, activeHeight, BUF_WIDTH, SCR_HEIGHT, sInterlacedOutput ? 1 : 0, sCrt240pOutput ? 1 : 0);
 }
 
-static int gfx_scegu_set_hardware_video_mode(const OotPspVideoMode *mode) {
+static int gfx_scegu_set_hardware_video_mode(const OotPspVideoMode* mode) {
     if (OotPspDve_IsAvailable()) {
         return OotPspDve_SetVideoOut(mode->dveOutput, mode->dveMode, mode->dveWidth, mode->dveHeight, 1, 15, 0);
     }
@@ -2348,7 +2305,7 @@ int gfx_scegu_apply_video_mode(void) {
 static void gfx_scegu_init(void) {
     OotPspVideoMode mode;
     OotPspVideoMode initialMode;
-    void *backgroundStorage;
+    void* backgroundStorage;
     size_t texmanSize;
 
     /* Resolve the constant VRAM CPU base on Allegrex before any ME frame. */
@@ -2391,16 +2348,15 @@ static void gfx_scegu_init(void) {
     initialMode.dveWidth = LCD_SCREEN_WIDTH;
     initialMode.dveHeight = LCD_SCREEN_HEIGHT;
     gfx_scegu_set_mode_geometry(&initialMode);
-    sFramebufferCapacity =
-        (size_t)sMaxBufferWidth * (size_t)sMaxScreenHeight * (size_t)sColorPixelSize;
+    sFramebufferCapacity = (size_t)sMaxBufferWidth * (size_t)sMaxScreenHeight * (size_t)sColorPixelSize;
     backgroundStorage = memalign(64, sFramebufferCapacity * 3);
     if (backgroundStorage == NULL) {
-        sceIoWrite(1, "OUT OF FRAMEBUFFER MEMORY!\n", 27);
+        sceIoWrite(1, "MEMÓRIA DO FRAMEBUFFER ESGOTADA!\n", 27);
         sceKernelExitGame();
     }
     sPauseBgBuffer = backgroundStorage;
-    sHomeMenuBgBuffer = (uint8_t *)backgroundStorage + sFramebufferCapacity;
-    sHomeMenuBgBlurScratch = (uint8_t *)backgroundStorage + (sFramebufferCapacity * 2);
+    sHomeMenuBgBuffer = (uint8_t*)backgroundStorage + sFramebufferCapacity;
+    sHomeMenuBgBlurScratch = (uint8_t*)backgroundStorage + (sFramebufferCapacity * 2);
 
     sceGuInit();
     (void)sceDisplaySetMode(0, LCD_SCREEN_WIDTH, LCD_SCREEN_HEIGHT);
@@ -2421,7 +2377,7 @@ static void gfx_scegu_init(void) {
     sceDisplaySetFrameBuf(gfx_scegu_vram_cpu_addr(sDisplayBuffer), BUF_WIDTH, sColorPixelFormat,
                           PSP_DISPLAY_SETBUF_NEXTFRAME);
 
-    void *texman_buffer;
+    void* texman_buffer;
 
     if (sMaxBufferWidth == TV_BUFFER_WIDTH) {
         /* Daedalus fills almost all 4 MiB of EDRAM with its 32-bit TV frame
@@ -2440,16 +2396,15 @@ static void gfx_scegu_init(void) {
     }
     if (!texman_buffer) {
         char msg[32];
-        sprintf(msg, "OUT OF MEMORY!\n");
+        sprintf(msg, "MEMÓRIA INSUFICIENTE!\n");
         sceIoWrite(1, msg, strlen(msg));
 
         sceKernelExitGame();
     }
-    void *texman_aligned = (void *) ((((unsigned int) texman_buffer + TEX_ALIGNMENT - 1) / TEX_ALIGNMENT) * TEX_ALIGNMENT);
+    void* texman_aligned = (void*)((((unsigned int)texman_buffer + TEX_ALIGNMENT - 1) / TEX_ALIGNMENT) * TEX_ALIGNMENT);
     texman_reset(texman_aligned, texmanSize);
     printf("oot-psp texture cache storage=%s addr=%p size=%lu\n",
-           (sMaxBufferWidth == TV_BUFFER_WIDTH) ? "ram" : "edram", texman_aligned,
-           (unsigned long)texmanSize);
+           (sMaxBufferWidth == TV_BUFFER_WIDTH) ? "ram" : "edram", texman_aligned, (unsigned long)texmanSize);
 
     if (mode.tvOutput) {
         int result = gfx_scegu_apply_video_mode();
@@ -2487,16 +2442,14 @@ static void gfx_scegu_start_frame(void) {
     sAppliedSamplerStateValid = false;
 
     if (sHomeMenuBgCaptureRequested) {
-        gfx_scegu_copy_framebuffer_from_vram(sHomeMenuBgBuffer,
-                                             sInterlacedOutput ? sPrimaryBuffer : sDisplayBuffer);
+        gfx_scegu_copy_framebuffer_from_vram(sHomeMenuBgBuffer, sInterlacedOutput ? sPrimaryBuffer : sDisplayBuffer);
         gfx_scegu_blur_framebuffer(sHomeMenuBgBuffer);
         sHomeMenuBgCaptureRequested = false;
         sHomeMenuBgCaptured = true;
     }
 
     if (sPauseBgCaptureRequested) {
-        gfx_scegu_copy_framebuffer_from_vram(sPauseBgBuffer,
-                                             sInterlacedOutput ? sPrimaryBuffer : sDisplayBuffer);
+        gfx_scegu_copy_framebuffer_from_vram(sPauseBgBuffer, sInterlacedOutput ? sPrimaryBuffer : sDisplayBuffer);
         sPauseBgCaptureRequested = false;
         sPauseBgCaptured = true;
     }
@@ -2527,9 +2480,9 @@ static void gfx_scegu_start_frame(void) {
     sceGuDepthMask(GU_FALSE);
 
     // Identity every frame? unsure.
-    //sceGuSetMatrix(GU_PROJECTION, (const ScePspFMatrix4 *) identity_matrix);
-    sceGuSetMatrix(GU_VIEW, (const ScePspFMatrix4 *) identity_matrix);
-    sceGuSetMatrix(GU_MODEL, (const ScePspFMatrix4 *) identity_matrix);
+    // sceGuSetMatrix(GU_PROJECTION, (const ScePspFMatrix4 *) identity_matrix);
+    sceGuSetMatrix(GU_VIEW, (const ScePspFMatrix4*)identity_matrix);
+    sceGuSetMatrix(GU_MODEL, (const ScePspFMatrix4*)identity_matrix);
 
 #if 0
     const int DitherMatrix[2][16] = { { 0, 8, 0, 8,
@@ -2566,11 +2519,10 @@ static void gfx_scegu_present_interlaced(void) {
      * row 262. Native 320x240 bypasses this conversion entirely. */
     gfx_scegu_start_list();
     sceGuCopyImage(sColorPixelFormat, 0, 0, TV_SCREEN_WIDTH, TV_SCREEN_HEIGHT / 2, BUF_WIDTH * 2,
-                   (void *)(src + (uintptr_t)rowBytes), 0, 0, BUF_WIDTH, (void *)dst);
+                   (void*)(src + (uintptr_t)rowBytes), 0, 0, BUF_WIDTH, (void*)dst);
     sceGuTexSync();
-    sceGuCopyImage(sColorPixelFormat, 0, 0, TV_SCREEN_WIDTH, TV_SCREEN_HEIGHT / 2, BUF_WIDTH * 2,
-                   (void *)src, 0, 0, BUF_WIDTH,
-                   (void *)(dst + ((uintptr_t)BUF_WIDTH * TV_INTERLACED_FIELD_OFFSET * sColorPixelSize)));
+    sceGuCopyImage(sColorPixelFormat, 0, 0, TV_SCREEN_WIDTH, TV_SCREEN_HEIGHT / 2, BUF_WIDTH * 2, (void*)src, 0, 0,
+                   BUF_WIDTH, (void*)(dst + ((uintptr_t)BUF_WIDTH * TV_INTERLACED_FIELD_OFFSET * sColorPixelSize)));
     sceGuTexSync();
     sceGuFinish();
     {
@@ -2583,7 +2535,7 @@ static void gfx_scegu_present_interlaced(void) {
 }
 
 static void gfx_scegu_present_triple(int vsync) {
-    void *front = NULL;
+    void* front = NULL;
     int width, format, i;
 
     /* Never overwrite a queued scanout target. With three buffers the CPU/GE
@@ -2602,7 +2554,8 @@ static void gfx_scegu_present_triple(int vsync) {
     sDisplayBuffer = sDrawBuffer;
     sPendingBuffer = vsync ? sDrawBuffer : NULL;
     for (i = 0; i < sColorBufferCount; i++) {
-        if (sColorBuffers[i] != sDisplayBuffer && ((uintptr_t)sColorBuffers[i] & 0x00FFFFFFU) != ((uintptr_t)front & 0x00FFFFFFU)) {
+        if (sColorBuffers[i] != sDisplayBuffer &&
+            ((uintptr_t)sColorBuffers[i] & 0x00FFFFFFU) != ((uintptr_t)front & 0x00FFFFFFU)) {
             sDrawBuffer = sColorBuffers[i];
             break;
         }
@@ -2613,7 +2566,7 @@ static void gfx_scegu_present_triple(int vsync) {
 static int sFrameVSync;
 
 static void gfx_scegu_complete_frame(void) {
-    void *previousDrawBuffer = sDrawBuffer;
+    void* previousDrawBuffer = sDrawBuffer;
 
     {
         OOT_PSP_ZONE(OOT_PSP_ZONE_WAIT);
