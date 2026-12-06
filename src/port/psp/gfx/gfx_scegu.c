@@ -861,7 +861,10 @@ static bool gfx_scegu_ensure_home_menu_font(void) {
         sHomeMenuFontInitTried = true;
 
         if (intraFontInit()) {
-            sHomeMenuFont = intraFontLoad("flash0:/font/ltn0.pgf", INTRAFONT_CACHE_ALL | INTRAFONT_STRING_UTF8);
+            sHomeMenuFont = intraFontLoad("flash0:/font/ltn0.pgf", INTRAFONT_CACHE_LARGE | INTRAFONT_STRING_UTF8);
+            if (sHomeMenuFont != NULL) {
+                intraFontSetEncoding(sHomeMenuFont, INTRAFONT_STRING_UTF8);
+            }
         }
 
         printf("oot-psp home menu font %s\n", (sHomeMenuFont != NULL) ? "loaded" : "load failed");
@@ -1303,11 +1306,11 @@ static void gfx_scegu_render_video_settings(int selectedIndex, const char* statu
 
 static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusMessage, uint8_t highlightRed,
                                           uint8_t highlightGreen, uint8_t highlightBlue) {
-    char line[80];
+    char line[128];
     int row;
 
     gfx_scegu_draw_rect(0, 0, HOME_MENU_WIDTH, HOME_MENU_HEIGHT, gfx_scegu_rgba(0, 0, 0, 112));
-    gfx_scegu_draw_rect(34, 14, 412, 248, gfx_scegu_rgba(0, 0, 0, 154));
+    gfx_scegu_draw_rect(18, 14, 444, 248, gfx_scegu_rgba(0, 0, 0, 154));
     gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 38, "Melhorias", 0.82f, gfx_scegu_rgba(255, 255, 245, 255),
                                   gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_CENTER);
 
@@ -1318,14 +1321,14 @@ static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusM
             unsigned int color = gfx_scegu_rgba(218, 224, 218, 255);
 
             if (selectedIndex == row) {
-                gfx_scegu_draw_rect(54, y - 14, 372, 18,
+                gfx_scegu_draw_rect(28, y - 14, 424, 18,
                                     gfx_scegu_rgba(highlightRed, highlightGreen, highlightBlue, 205));
                 color = gfx_scegu_rgba(255, 255, 245, 255);
             }
 
             if (row < OOT_PSP_ENH_COUNT) {
                 snprintf(line, sizeof(line), "%s: %s", OotPspEnhancements_GetName((OotPspEnhancement)row),
-                         OotPspEnhancements_IsEnabled((OotPspEnhancement)row) ? "On" : "Off");
+                         OotPspEnhancements_IsEnabled((OotPspEnhancement)row) ? "Ativado" : "Desativado");
             } else if (row == OOT_PSP_ENH_COUNT) {
                 snprintf(line, sizeof(line), "Tamanho da HUD: %d%%", (int)OotPspEnhancements_GetHudScalePercent());
             } else if (row == OOT_PSP_ENH_COUNT + 1) {
@@ -1336,7 +1339,7 @@ static void gfx_scegu_render_enhancements(int selectedIndex, const char* statusM
                 snprintf(line, sizeof(line), "Voltar");
             }
 
-            gfx_scegu_draw_home_menu_text(70, y, line, 0.6f, color, gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_LEFT);
+            gfx_scegu_draw_home_menu_text(38, y, line, 0.52f, color, gfx_scegu_rgba(0, 0, 0, 180), INTRAFONT_ALIGN_LEFT);
         }
 
         gfx_scegu_draw_home_menu_text(HOME_MENU_WIDTH / 2, 254,
