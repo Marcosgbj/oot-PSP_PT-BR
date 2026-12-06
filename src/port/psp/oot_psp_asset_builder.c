@@ -17,6 +17,7 @@
 #define OOT_PSP_ROM_SIZE 0x02000000U
 #define OOT_PSP_ROM_CRC32 0xCD16C529U
 #define OOT_PSP_ROM_CRC32_PT_BR 0x882E5D5EU
+#define OOT_PSP_ROM_CRC32_PT_BR_NOVA 0x25FA3AC0U
 #define OOT_PSP_DMADATA_OFFSET 0x7430U
 #define OOT_PSP_DMADATA_COUNT 1510U
 #define OOT_PSP_TRANSFORM_ZERO_SELECTOR 56U
@@ -203,7 +204,8 @@ static s32 OotPspAssetBuilder_ValidateRom(SceUID fd) {
     }
     free(buffer);
 
-    if (((u32)crc != OOT_PSP_ROM_CRC32) && ((u32)crc != OOT_PSP_ROM_CRC32_PT_BR)) {
+    if (((u32)crc != OOT_PSP_ROM_CRC32) && ((u32)crc != OOT_PSP_ROM_CRC32_PT_BR) &&
+        ((u32)crc != OOT_PSP_ROM_CRC32_PT_BR_NOVA)) {
         OotPspAssetBuilder_ShowError("Falha na verificação de CRC da ROM - necessária ROM NTSC 1.0");
         return false;
     }
@@ -230,11 +232,20 @@ static s32 OotPspAssetBuilder_LoadDmaTable(SceUID fd, OotPspDmaEntry* entries) {
 
 static const OotPspDmaEntry* OotPspAssetBuilder_FindDmaEntry(const OotPspDmaEntry* entries,
                                                              const OotPspExternalAsset* asset) {
+    size_t assetSize = asset->vromEnd - asset->vromStart;
     size_t i;
 
     for (i = 0; i < OOT_PSP_DMADATA_COUNT; i++) {
         if ((entries[i].vromStart == asset->originalVromStart) && (entries[i].vromEnd == asset->originalVromEnd)) {
             return &entries[i];
+        }
+    }
+    if (strcmp(asset->name, "nes_message_data_static") == 0) {
+        for (i = 0; i < OOT_PSP_DMADATA_COUNT; i++) {
+            if ((entries[i].vromStart == asset->originalVromStart) && (entries[i].romEnd == 0) &&
+                ((entries[i].vromEnd - entries[i].vromStart) >= assetSize)) {
+                return &entries[i];
+            }
         }
     }
     return NULL;
@@ -501,7 +512,28 @@ static s32 OotPspAssetBuilder_Build(SceUID romFd, const char* outputPath, const 
             OotPspAssetBuilder_ShowProgress(100 + (u32)((assetIndex * 900) / gOotPspExternalAssetCount), status);
         }
 
-        if ((dma == NULL) || ((dma->vromEnd - dma->vromStart) != assetSize)) {
+        if ((dma == NULL) && (asset->flags == 0) && (strcmp(asset->name, "bump_texture_static") == 0)) {
+            u8 zeros[256];
+            size_t remaining = assetSize;
+            u32 writeOffset = asset->fileOffset;
+
+            memset(zeros, 0, sizeof(zeros));
+            while (remaining != 0) {
+                size_t chunk = remaining > sizeof(zeros) ? sizeof(zeros) : remaining;
+
+                if (!OotPspAssetBuilder_WriteAt(outputFd, writeOffset, zeros, chunk)) {
+                    OotPspAssetBuilder_ShowError("Não foi possível escrever o arquivo assets");
+                    goto cleanup;
+                }
+                writeOffset += chunk;
+                remaining -= chunk;
+            }
+            continue;
+        }
+
+        if ((dma == NULL) ||
+            ((dma->romEnd == 0) ? ((dma->vromEnd - dma->vromStart) < assetSize)
+                                : ((dma->vromEnd - dma->vromStart) != assetSize))) {
             snprintf(status, sizeof(status), "Falha ao extrair %.36s", asset->name);
             OotPspAssetBuilder_ShowError(status);
             goto cleanup;

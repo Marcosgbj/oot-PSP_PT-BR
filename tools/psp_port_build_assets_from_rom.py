@@ -183,9 +183,20 @@ def build_packed_assets(rom_path: Path, generated_zip: Path, transform_path: Pat
 
     for asset_index, (vs, ve, ovs, ove, flags, file_offset, name) in enumerate(entries):
         asset_size = ve - vs
-        if (ovs, ove) not in dma_table:
+        dma_entry = dma_table.get((ovs, ove))
+        if dma_entry is None and name == "nes_message_data_static":
+            for (d_vs, d_ve), (d_rs, d_re) in dma_table.items():
+                if d_vs == ovs and d_re == 0 and (d_ve - d_vs) >= asset_size:
+                    dma_entry = (d_rs, d_re)
+                    break
+
+        if dma_entry is None:
+            if flags == 0 and name == "bump_texture_static":
+                packed[file_offset : file_offset + asset_size] = bytes(asset_size)
+                continue
             raise ValueError(f"Missing DMA entry for {name} ({ovs:08X}-{ove:08X})")
-        rom_start, rom_end = dma_table[(ovs, ove)]
+
+        rom_start, rom_end = dma_entry
         if rom_start == 0xFFFFFFFF:
             raise ValueError(f"Unmapped ROM entry for {name}")
 
